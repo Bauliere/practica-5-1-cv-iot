@@ -26,12 +26,6 @@
           <p class="kicker">Laboratorio de visión</p>
           <h1>Manos en cuadro<span>.</span></h1>
         </div>
-        <label class="mode"
-          >Modo de trabajo<select id="mode">
-            <option value="effects">Efectos visuales</option>
-            <option value="vehicle">Comandos del carrito</option>
-          </select></label
-        >
       </div>
       <div class="studio">
         <section id="visor" aria-label="Visor de cámara">
@@ -81,7 +75,7 @@
               <button class="effect" data-id="trail" aria-pressed="false">
                 <img src="./assets/estela.webp" alt="" /><span
                   ><strong>Sandevistan</strong
-                  ><small>Abre la pinza y junta pulgar e índice una vez.</small></span
+                  ><small>Con la mano izquierda, abre la pinza y junta pulgar e índice una vez.</small></span
                 >
               </button>
               <button class="effect" data-id="palm" aria-pressed="false">
@@ -93,7 +87,7 @@
             </div>
             <p class="note">Dos puños o la tecla Esc detienen el efecto.</p>
           </div>
-          <div id="drive" hidden>
+          <div id="drive">
             <h2>Control gestual</h2>
             <p>Abre la izquierda en posición neutral y cierra la derecha para calibrar.</p>
             <button id="calibrate" disabled>Calibrar posición neutral</button>
@@ -116,7 +110,7 @@
           </div>
         </aside>
       </div>
-      <section id="telemetry" hidden>
+      <section id="telemetry">
         <h2>Unidad 1 · Máquina de carga</h2>
         <div class="metrics">
           <div><span>Gesto</span><strong id="gesture">Sin seguimiento</strong></div>

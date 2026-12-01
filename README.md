@@ -44,7 +44,7 @@ La inclinación lateral se mide sobre el vector muñeca–MCP medio (0→9). La 
 | `js/gesture-engine.js`, `js/command-controller.js` | Geometría independiente del DOM, calibración, arbitraje y filtro temporal de órdenes. |
 | `js/effect-gestures.js`, `js/effect-renderer.js` | Activación, duración, audio y composición de los tres efectos en Canvas. |
 | `js/api-client.js`, `js/catalog.js`, `js/ws-client.js`, `js/remote-control.js` | Contrato REST, catálogo, conexión WSS y ciclo de vida de una solicitud. |
-| `js/app.js`, `js/config.js` | Modos excluyentes, ciclo de cámara, conexión voluntaria, diagnóstico y configuración de la unidad. |
+| `js/app.js`, `js/config.js` | Pantalla unificada con simulación local, ciclo de cámara, conexión voluntaria, diagnóstico y configuración de la unidad. |
 
 **Base adaptada.** Google AI Edge proporciona ejemplos web de inicialización, seguimiento de manos, dibujo de landmarks y segmentación. Se adaptaron las dos tareas a módulos ES, un flujo de cámara compartido, recursos locales y un compositor de efectos. El ciclo sólo procesa fotogramas nuevos y limita la inferencia de manos a 25 Hz. La segmentación se ejecuta durante Sandevistan. Se conservó la licencia Apache 2.0 en `LICENSE-mediapipe.txt`. [Repositorio en la revisión utilizada](https://github.com/google-ai-edge/mediapipe-samples-web/tree/776b1878bd972de5ec85f96a4588cba840f5a1cc/src/workers)
 
@@ -72,15 +72,15 @@ Se consultó en sólo lectura el código local de `vehiculo_iot`, revisión `361
 
 ### Comportamiento de control
 
-- La simulación comienza desarmada. El modo Efectos consume los landmarks únicamente para audio y video.
-- El envío requiere modo Carrito, cámara, calibración, API y catálogo válidos, canal WSS y unidad indicada como desconectada. El operador debe habilitarlo y volver a la postura neutral.
+- La simulación comienza desarmada. Un gesto visual tiene prioridad sobre la conducción y desarma el envío. Para volver a conducir, recupera la postura neutral y arma manualmente.
+- El envío requiere cámara, calibración, API y catálogo válidos, canal WSS y unidad indicada como desconectada. El operador debe habilitarlo y volver a la postura neutral.
 - El filtro espera 250 ms, evita repeticiones y da prioridad a DETENER. Tras 200 ms de pérdida o ambigüedad durante una orden activa, solicita STOP y desarma. En un cambio sostenido de dirección, intercala STOP.
-- El cierre de la cámara, la pestaña oculta, el cambio de modo, un fallo de red, HTTP o WSS y la conexión del dispositivo desarman el control. Sólo se intenta STOP si había envío habilitado. Las respuestas antiguas se descartan. El cliente WSS aplica espera creciente con un máximo de 30 s entre intentos. El rearme es manual.
+- El cierre de la cámara, la pestaña oculta, un fallo de red, HTTP o WSS y la conexión del dispositivo desarman el control. Sólo se intenta STOP si había envío habilitado. Las respuestas antiguas se descartan. El cliente WSS aplica espera creciente con un máximo de 30 s entre intentos. El rearme es manual.
 - La recepción de HTTP o WSS acredita actividad del servicio. La detención física futura requiere un watchdog en el dispositivo.
 
 ## Pruebas reproducibles
 
-Con Node 24, `npm test` ejecuta las 19 pruebas de geometría, filtros y contratos. Para la prueba de navegador, deja `py servir.py` ejecutándose y usa otra terminal en el repositorio.
+Con Node 24, `npm test` ejecuta las 23 pruebas de geometría, filtros y contratos. Para la prueba de navegador, deja `py servir.py` ejecutándose y usa otra terminal en el repositorio.
 
 ```powershell
 npm ci
@@ -92,7 +92,7 @@ La prueba usa un flujo de cámara virtual construido con fotografías de HaGRID.
 
 | Prueba ejecutada | Esperado y observado |
 |---|---|
-| Geometría, conducción y fallos | 19 pruebas aprobadas. Incluyen los ocho símbolos de movimiento o mecanismo, STOP, pérdida, ambigüedad, duplicados, fallo HTTP, STOP fallido y respuestas tardías. |
+| Geometría, conducción y fallos | 23 pruebas aprobadas. Incluyen los ocho símbolos de movimiento o mecanismo, STOP, pérdida, ambigüedad, duplicados, fallo HTTP, STOP fallido y respuestas tardías. |
 | Cámara virtual con dos L | Dos manos, máscara de falso color en los cuatro dedos y reproducción efectiva del audio Lacsarel. |
 | Pinza y movimiento | Exterior congelado, figura segmentada, estelas de colores y salida con Esc. |
 | Palma de frente, dorso y dedos separados | La palma junta activa la música, Meimei y la nieve. Las otras dos fotografías quedan sin ese efecto. |

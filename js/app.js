@@ -1,6 +1,6 @@
 import { openCamera, closeCamera } from './camera.js';
 import { createTracker, drawHands } from './hand-tracker.js';
-import { describe, bothFists, isNeutral, neutralPose, vehicleGesture } from './gesture-engine.js';
+import { describe, bothFists, neutralPose } from './gesture-engine.js';
 import { EffectGestures } from './effect-gestures.js';
 import { Effects } from './effect-renderer.js';
 import { CommandController } from './command-controller.js';
@@ -9,6 +9,7 @@ import { ApiClient } from './api-client.js';
 import { SocketClient } from './ws-client.js';
 import { tuning, vehicleId, wsUrl } from './config.js';
 import { $, set, log } from './ui.js';
+import { holdingVisualGesture, previewGestures } from './gesture-routing.js';
 
 const notice = (msg) => {
   set('feedback', msg);
@@ -46,7 +47,6 @@ let requireNeutral = false,
 let lastRequest = null;
 let invalidSince = null;
 let fistsHeld = false;
-const isDrive = () => $('mode').value === 'vehicle';
 const remote = new RemoteControl(
   (name, signal) => api.send(name, signal),
   (kind, value) => {
@@ -92,17 +92,14 @@ function buttons() {
   $('arm').textContent = remote.armed ? 'Deshabilitar envío' : 'Habilitar envío';
   $('arm').disabled =
     !remote.armed &&
-    (!isDrive() ||
-      !stream ||
+    (!stream ||
       !calibration ||
       !healthy ||
       !api.channel ||
       device !== false ||
       !!remote.flight);
 }
-function updateDrive(now) {
-  const command = vehicleGesture(hands, calibration, filter.active);
-  const neutral = isNeutral(hands, calibration);
+function updateDrive(now, { command, neutral }) {
   set(
     'gesture',
     command ||
@@ -143,10 +140,8 @@ function halt(reason) {
   clearEffects();
   requireNeutral = true;
   releaseEffect = true;
-  if (isDrive()) {
-    set('command', 'DETENER' + (remote.flight ? '' : ' · local'));
-    set('controlState', reason);
-  }
+  set('command', 'DETENER' + (remote.flight ? '' : ' · local'));
+  set('controlState', reason);
   notice(reason);
   buttons();
 }
@@ -212,11 +207,7 @@ async function startCamera() {
     $('cover').hidden = true;
     $('output').hidden = false;
     lastFrame = performance.now();
-    notice(
-      isDrive()
-        ? 'Muestra ambas manos y calibra la posición neutral.'
-        : 'Forma el gesto de uno de los tres efectos.'
-    );
+    notice('Prueba un efecto o calibra ambas manos para controlar la unidad.');
     let lastVideo = -1,
       lastDraw = -Infinity;
     function frame(now) {
@@ -237,20 +228,27 @@ async function startCamera() {
           $('screen').style.aspectRatio = w + '/' + h;
           hands = model.hands(video, now, $('swap').checked).map((hand) => describe(hand, w / h));
           set('hands', hands.length + (hands.length === 1 ? ' mano' : ' manos'));
-          if (isDrive()) {
-            ctx.drawImage(video, 0, 0, w, h);
-            drawHands(ctx, hands);
-            updateDrive(now);
+          const before = fx.mode;
+          if (releaseEffect && !holdingVisualGesture(hands)) releaseEffect = false;
+          const result = releaseEffect ? null : previewGestures(fx, hands, calibration, filter.active, now);
+          if (bothFists(hands)) {
+            if (!fistsHeld) halt('Dos puños · desarmado');
+            fistsHeld = true;
+          } else if (result?.visual) {
+            fistsHeld = false;
+            if (remote.armed) remote.disarm('Efecto visual · envío desarmado');
+            if (filter.active) set('command', 'DETENER · local');
+            filter.reset();
+            requireNeutral = true;
+            invalidSince = null;
+            set('gesture', 'Gesto visual');
           } else {
-            const before = fx.mode;
-            if (releaseEffect) {
-              if (!hands.some((h) => h.frame || h.meimei || h.pinch <= tuning.pinchClose))
-                releaseEffect = false;
-            } else fx.update(hands, now);
-            visuals.render(ctx, video, fx, model, now);
-            if (fx.mode === 'frame' || fx.mode === 'idle') drawHands(ctx, hands);
-            if (before !== fx.mode) notice(names[fx.mode]);
+            fistsHeld = false;
+            if (result) updateDrive(now, result);
           }
+          visuals.render(ctx, video, fx, model, now);
+          if (fx.mode === 'frame' || fx.mode === 'idle') drawHands(ctx, hands);
+          if (before !== fx.mode && result?.command !== 'DETENER') notice(names[fx.mode]);
         } else if (now - lastFrame > tuning.lossMs && remote.armed)
           halt('Video interrumpido · desarmado');
         frameId = requestAnimationFrame(frame);
@@ -390,21 +388,6 @@ async function connect() {
   buttons();
 }
 $('camera').onclick = startCamera;
-$('mode').onchange = () => {
-  halt('Cambio de modo · desarmado');
-  resetConnection();
-  calibration = null;
-  const drive = isDrive();
-  $('drive').hidden = $('telemetry').hidden = !drive;
-  $('gallery').hidden = drive;
-  set('controlState', 'Local · desarmado');
-  notice(
-    drive
-      ? 'Abre la mano izquierda y calibra ambas manos.'
-      : 'Forma un cuadro, haz una pinza o levanta la palma.'
-  );
-  buttons();
-};
 $('stop').onclick = () => halt('DETENER · desarmado');
 addEventListener('keydown', (e) => {
   if (e.key === 'Escape') halt('DETENER · desarmado');

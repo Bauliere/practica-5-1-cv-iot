@@ -53,9 +53,15 @@ try {
       ctx.fillStyle = '#716e69';
       ctx.fillRect(0, 0, 600, 450);
       if (!img.naturalWidth) return;
-      if (window.scene === 'neutral' || window.scene === 'sound') {
+      if (['neutral', 'sound', 'pinch'].includes(window.scene)) {
         // La foto de palma es izquierda y la de pinza es derecha.
-        photo('palm', 8, 68, 270, 300);
+        if (window.scene === 'pinch') {
+        ctx.save();
+        ctx.translate(278, 0);
+        ctx.scale(-1, 1);
+        photo('pinch', 0, 68, 270, 300);
+        ctx.restore();
+      } else photo('palm', 8, 68, 270, 300);
         if (window.scene === 'sound') photo('pinch', 322, 68, 270, 300);
         else {
           ctx.save();
@@ -78,6 +84,7 @@ try {
     });
   }, sheet);
   await page.goto('http://127.0.0.1:5500/');
+  await page.screenshot({ path: destination + '/cabina-escritorio.png', fullPage: true });
   const scene = async (name) => {
     await page.evaluate((key) => {
       window.scene = key;
@@ -125,7 +132,7 @@ try {
   assert.ok((await audio()).some((a) => a.file === 'navidad.mp3' && a.playing && a.time > 0));
   await shot('meimei');
   await blank();
-  await scene('L');
+  await scene('neutral');
   await page.waitForTimeout(850);
   await scene('pinch');
   await waitText('feedback', 'Sandevistan');
@@ -136,7 +143,6 @@ try {
   assert.match(await message(), /DETENER/);
   assert.ok((await audio()).every((a) => !a.playing));
   assert.deepEqual(posts, []);
-  await page.selectOption('#mode', 'vehicle');
   await scene('neutral');
   await waitText('hands', '2 manos');
   await page.waitForTimeout(400);
@@ -217,6 +223,7 @@ try {
   for (const width of [820, 768, 390, 320]) {
     await page.setViewportSize({ width, height: 840 });
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+    if (width === 390) await page.screenshot({ path: destination + '/cabina-movil.png', fullPage: true });
   }
   console.log(
     'Aprobado: tres gestos y audio, negativos, STOP, calibración, cierre de tracks, cero POST en local, cuatro anchos. REST/WSS simulados: orden, HTTP, evento, corte y STOP sin reenvío.'
