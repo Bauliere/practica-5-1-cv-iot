@@ -1,0 +1,6 @@
+.env*
+!.env.example
+node_modules/
+.playwright-cli/
+test-results/
+.DS_Store

@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="es-MX">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="Laboratorio local de visión por computadora. Control gestual y efectos de video con ambas manos."
+    />
+    <title>Manos en cuadro · Laboratorio de visión</title>
+    <link rel="icon" href="./assets/favicon.ico" />
+    <link rel="stylesheet" href="./vendor/bootstrap-reboot.min.css" />
+    <link rel="stylesheet" href="./css/styles.css" />
+  </head>
+  <body>
+    <a class="skip" href="#visor">Saltar al visor</a>
+    <header>
+      <div class="wrap top">
+        <span class="brand"><i aria-hidden="true"></i> Soluciones IoT</span
+        ><span>Práctica 5.1</span>
+      </div>
+    </header>
+    <main class="wrap">
+      <div class="heading">
+        <div>
+          <p class="kicker">Laboratorio de visión</p>
+          <h1>Manos en cuadro<span>.</span></h1>
+        </div>
+        <label class="mode"
+          >Modo de trabajo<select id="mode">
+            <option value="effects">Efectos visuales</option>
+            <option value="vehicle">Comandos del carrito</option>
+          </select></label
+        >
+      </div>
+      <div class="studio">
+        <section id="visor" aria-label="Visor de cámara">
+          <div class="monitor">
+            <div class="bar">
+              <span><i class="lamp" id="lamp"></i><b id="camState">Cámara cerrada</b></span
+              ><span id="hands">0 manos</span>
+            </div>
+            <div class="screen" id="screen">
+              <video id="video" playsinline muted hidden></video
+              ><canvas
+                id="output"
+                width="960"
+                height="540"
+                hidden
+                aria-label="Cámara en espejo con efectos y seguimiento de manos"
+              ></canvas>
+              <div id="cover">
+                <img
+                  id="poster"
+                  src="./assets/marco.webp"
+                  alt="Fotograma de referencia del marco de falso color entre las manos"
+                />
+                <span id="caption">Referencia · Lacsarel</span>
+              </div>
+            </div>
+            <div class="transport">
+              <button id="camera" class="primary">Iniciar cámara</button
+              ><button id="sound" aria-pressed="true">Sonido activo</button
+              ><button id="stop" class="stop">■ Detener</button>
+            </div>
+          </div>
+          <p class="feedback" id="feedback" role="status">
+            Elige una referencia o inicia la cámara para probar un gesto.
+          </p>
+        </section>
+        <aside>
+          <div id="gallery">
+            <h2>Efectos</h2>
+            <div class="effects">
+              <button class="effect" data-id="frame" aria-pressed="true">
+                <img src="./assets/marco.webp" alt="" /><span
+                  ><strong>Lacsarel</strong
+                  ><small>Forma un cuadro con ambos índices y pulgares.</small></span
+                >
+              </button>
+              <button class="effect" data-id="trail" aria-pressed="false">
+                <img src="./assets/estela.webp" alt="" /><span
+                  ><strong>Sandevistan</strong
+                  ><small>Abre la pinza y junta pulgar e índice una vez.</small></span
+                >
+              </button>
+              <button class="effect" data-id="palm" aria-pressed="false">
+                <img class="cat" src="./assets/meimei.jpg" alt="" /><span
+                  ><strong>Meimei navideño</strong
+                  ><small>Levanta la palma hacia la cámara con los cinco dedos juntos.</small></span
+                >
+              </button>
+            </div>
+            <p class="note">Dos puños o la tecla Esc detienen el efecto.</p>
+          </div>
+          <div id="drive" hidden>
+            <h2>Control gestual</h2>
+            <p>Abre la izquierda en posición neutral y cierra la derecha para calibrar.</p>
+            <button id="calibrate" disabled>Calibrar posición neutral</button>
+            <label class="check"
+              ><input type="checkbox" id="swap" /> Intercambiar izquierda y derecha</label
+            >
+            <details>
+              <summary>Guía de comandos provisionales</summary>
+              <p>
+                Inclina la izquierda hacia los lados para girar, hacia la cámara para avanzar y
+                hacia atrás para retroceder. Mantén el puño derecho cerrado.
+              </p>
+              <p>
+                Con la izquierda neutral, muestra uno, dos o tres dedos de la derecha para subir
+                caja, bajar caja o alternar luces. Haz pinza para alternar sonido.
+              </p>
+            </details>
+            <button id="arm" disabled>Habilitar envío</button
+            ><b id="controlState">Local · desarmado</b>
+          </div>
+        </aside>
+      </div>
+      <section id="telemetry" hidden>
+        <h2>Unidad 1 · Máquina de carga</h2>
+        <div class="metrics">
+          <div><span>Gesto</span><strong id="gesture">Sin seguimiento</strong></div>
+          <div><span>Orden solicitada</span><strong id="command">Ninguna</strong></div>
+          <div><span>Respuesta HTTP</span><strong id="http">Sin solicitud</strong></div>
+          <div><span>Último evento WSS</span><strong id="event">Sin evento</strong></div>
+        </div>
+        <details>
+          <summary>Conexión de prueba con AWS</summary>
+          <div class="net">
+            <label
+              >Token temporal de sesión 4.3<input
+                type="password"
+                id="token"
+                autocomplete="off"
+                spellcheck="false" /></label
+            ><button id="connect">Conectar servicios</button>
+          </div>
+          <p class="services">
+            API <b id="api">Sin verificar</b> · WSS <b id="wss">Cerrado</b> · RDS
+            <b id="rds">Sin verificar</b>
+          </p>
+        </details>
+      </section>
+      <details class="history">
+        <summary>Registro de la sesión</summary>
+        <ol id="log"></ol>
+      </details>
+    </main>
+    <footer>
+      <div class="wrap">
+        <span>Amador Ramírez Jesús Gabriel</span
+        ><span>Soluciones IoT · Profesor Víctor Manuel Pinedo Fernández</span>
+      </div>
+    </footer>
+    <script type="module" src="./js/app.js"></script>
+  </body>
+</html>

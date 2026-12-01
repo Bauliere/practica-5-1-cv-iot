@@ -1,0 +1,94 @@
+import { tuning } from './config.js';
+const degrees = (x) => (x * 180) / Math.PI;
+const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+const angle = (a, b, c) => {
+  const product = dist(a, b) * dist(b, c);
+  if (!product) return 0;
+  return degrees(
+    Math.acos(
+      Math.max(-1, Math.min(1, ((a.x - b.x) * (c.x - b.x) + (a.y - b.y) * (c.y - b.y)) / product))
+    )
+  );
+};
+export function describe(hand, aspect = 1) {
+  const p = hand.points.map(({ x, y }) => ({ x: x * aspect, y }));
+  const palm = Math.max(0.0001, dist(p[0], p[9]));
+  const ratio = (a, b) => dist(p[a], p[b]) / palm;
+  const fingers = [8, 12, 16, 20].map(
+    (i) => angle(p[i - 3], p[i - 2], p[i]) > 148 && ratio(0, i) > ratio(0, i - 2) + 0.14
+  );
+  const thumb = angle(p[2], p[3], p[4]) > 136 && ratio(0, 4) > ratio(0, 3) + 0.06;
+  const pinch = ratio(4, 8);
+  const gap = Math.max(ratio(8, 12), ratio(12, 16), ratio(16, 20));
+  const palmWidth = ratio(5, 17);
+  // Orientación de la palma en la captura sin espejar; cambia de signo entre manos.
+  const cross = (p[5].x - p[0].x) * (p[17].y - p[0].y) - (p[5].y - p[0].y) * (p[17].x - p[0].x);
+  const front = hand.side === 'Right' ? cross < 0 : cross > 0;
+  const meimei =
+    fingers.every(Boolean) &&
+    thumb &&
+    gap < 0.44 &&
+    Math.min(ratio(4, 5), ratio(4, 6), ratio(4, 7)) < 0.52 &&
+    palmWidth > 0.48 &&
+    front &&
+    p[9].y < p[0].y - 0.4 * palm;
+  const frame =
+    fingers[0] &&
+    thumb &&
+    pinch > 0.72 &&
+    angle(p[4], p[0], p[8]) > 22 &&
+    !fingers[2] &&
+    !fingers[3];
+  const w = hand.world || hand.points;
+  return {
+    ...hand,
+    fingers,
+    thumb,
+    meimei,
+    frame,
+    pinch,
+    palm,
+    fist: fingers.every((v) => !v) && ratio(0, 8) < 1.23 && ratio(0, 12) < 1.25,
+    roll: degrees(Math.atan2(p[0].x - p[9].x, p[0].y - p[9].y)),
+    pitch: degrees(Math.atan2(w[0].z - w[9].z, Math.hypot(w[0].x - w[9].x, w[0].y - w[9].y)))
+  };
+}
+export const bothFists = (hands) => hands.length === 2 && hands.every((h) => h.fist);
+export function neutralPose(hands) {
+  const left = hands.find((h) => h.side === 'Left');
+  if (!left || hands.length !== 2 || hands.every((h) => h.side === 'Left')) return null;
+  return { roll: left.roll, pitch: left.pitch };
+}
+export function isNeutral(hands, neutral, config = tuning) {
+  const left = hands.find((h) => h.side === 'Left'),
+    right = hands.find((h) => h.side === 'Right');
+  return !!(
+    neutral &&
+    left?.fingers.every(Boolean) &&
+    right?.fist &&
+    Math.abs(((left.roll - neutral.roll + 540) % 360) - 180) < config.tiltRelease &&
+    Math.abs(left.pitch - neutral.pitch) < config.tiltRelease
+  );
+}
+export function vehicleGesture(hands, neutral, previous, config = tuning) {
+  if (bothFists(hands)) return 'DETENER';
+  const left = hands.find((h) => h.side === 'Left'),
+    right = hands.find((h) => h.side === 'Right');
+  if (!left || !right || !neutral) return null;
+  const dx = ((left.roll - neutral.roll + 540) % 360) - 180,
+    dy = left.pitch - neutral.pitch;
+  const horizontal = dx < 0 ? 'GIRAR_IZQUIERDA' : 'GIRAR_DERECHA';
+  const vertical = dy > 0 ? 'AVANZAR' : 'RETROCEDER';
+  const threshold = (cmd) => (previous === cmd ? config.tiltRelease : config.tiltStart);
+  const x = Math.abs(dx) >= threshold(horizontal),
+    y = Math.abs(dy) >= threshold(vertical);
+  if (x && y) return null;
+  const direction = x ? horizontal : y ? vertical : null;
+  const shape = right.fingers.map(Number).join('');
+  let extra = null;
+  if (!right.fist && right.pinch < config.pinchClose) extra = 'ALTERNAR_SONIDO';
+  else extra = { 1000: 'SUBIR_CAJA', 1100: 'BAJAR_CAJA', 1110: 'ALTERNAR_LUCES' }[shape] || null;
+  if (direction && extra) return null;
+  if (direction && left.fingers.filter(Boolean).length >= 3 && right.fist) return direction;
+  return !direction && left.fingers.filter(Boolean).length >= 3 ? extra : null;
+}
