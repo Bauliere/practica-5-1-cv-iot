@@ -1,6 +1,6 @@
 # Manos en cuadro
 
-Laboratorio independiente de la práctica 5.1 para la unidad 1, Máquina de carga. Abre en **Efectos visuales**. El selector permite pasar a **Comandos del carrito**, que empieza en simulación local y requiere calibración. La aplicación procesa la cámara en el navegador. Los modelos, el motor WebAssembly, las pistas de audio y la foto de Meimei están incluidos.
+Laboratorio independiente de la práctica 5.1 para la unidad 1, Máquina de carga. La pantalla reúne los efectos visuales y el control gestual. Empieza en simulación local y requiere calibración para conducir. La aplicación procesa la cámara en el navegador. Los modelos, el motor WebAssembly, las pistas de audio y la foto de Meimei están incluidos.
 
 ## Probar en Windows
 
@@ -13,10 +13,10 @@ Usa un navegador moderno con WebGL2, WebAssembly y cámara, en localhost o HTTPS
 | Gesto | Resultado | Salida |
 |---|---|---|
 | Forma una L con el índice y el pulgar de **cada** mano. Separa las manos como un marco durante 220 ms. | El video adquiere falso color dentro del cuadrilátero y sigue los cuatro dedos. Empieza el audio original de Lacsarel. | Deshaz el marco o retira las manos. Hay 320 ms de tolerancia. |
-| Abre pulgar e índice de una mano y junta las puntas una vez. | Sandevistan fija un recuadro, congela el exterior y estampa siluetas de color sobre verde. Muévete dentro del recuadro. Tu figura en vivo queda delante. | Termina a los 9 s. Puedes interrumpirlo con Esc, Detener o dos puños. |
+| Abre pulgar e índice de la mano izquierda y junta las puntas una vez. | Sandevistan fija un recuadro, congela el exterior y estampa siluetas de color sobre verde. Muévete dentro del recuadro. Tu figura en vivo queda delante. | Termina a los 9 s. Puedes interrumpirlo con Esc, Detener o dos puños. |
 | Muestra la palma levantada de frente, con los cuatro dedos largos extendidos y juntos, y el pulgar extendido pegado al índice, durante 360 ms. | Meimei se coloca del lado de la mano levantada. Suena el MP3 navideño y cae nieve cuadrada lentamente. | Baja la mano, separa los dedos o usa Detener. |
 
-La pinza es visual. Se rearma al volver a abrir los dedos. Si al hacer clic aparece el índice de la otra mano a suficiente distancia horizontal y vertical, los dos índices delimitan la diagonal del recuadro. Con una sola mano se usa una ventana del 70 % del ancho y el 68 % de la altura, situada alrededor del clic y limitada al encuadre. El marco y Meimei reproducen una sola pista durante su efecto. **Sonido activo** permite silenciarla. Las imágenes seleccionables del panel son referencias del usuario.
+La pinza izquierda activa el efecto y la derecha se reserva al sonido del vehículo cuando la izquierda está neutral. Se rearma al volver a abrir los dedos. Si al hacer clic aparece el índice de la otra mano a suficiente distancia horizontal y vertical, los dos índices delimitan la diagonal del recuadro. Con una sola mano se usa una ventana del 70 % del ancho y el 68 % de la altura, situada alrededor del clic y limitada al encuadre. El marco y Meimei reproducen una sola pista durante su efecto. **Sonido activo** permite silenciarla. Las imágenes seleccionables del panel son referencias del usuario.
 
 ### Gestos de conducción propuestos
 
