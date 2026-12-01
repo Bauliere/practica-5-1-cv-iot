@@ -12,6 +12,7 @@ const browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader'] })
 const destination = 'test-results';
 try {
   await mkdir(destination, { recursive: true });
+  await mkdir(destination + '/evidencias-5-1', { recursive: true });
   const page = await browser.newPage({ viewport: { width: 1280, height: 840 } });
   const errors = [],
     posts = [];
@@ -53,7 +54,7 @@ try {
       ctx.fillStyle = '#716e69';
       ctx.fillRect(0, 0, 600, 450);
       if (!img.naturalWidth) return;
-      if (['neutral', 'sound', 'pinch'].includes(window.scene)) {
+      if (['neutral', 'sound', 'pinch', 'fists'].includes(window.scene)) {
         // La foto de palma es izquierda y la de pinza es derecha.
         if (window.scene === 'pinch') {
         ctx.save();
@@ -61,7 +62,7 @@ try {
         ctx.scale(-1, 1);
         photo('pinch', 0, 68, 270, 300);
         ctx.restore();
-      } else photo('palm', 8, 68, 270, 300);
+        } else photo(window.scene === 'fists' ? 'fist' : 'palm', 8, 68, 270, 300);
         if (window.scene === 'sound') photo('pinch', 322, 68, 270, 300);
         else {
           ctx.save();
@@ -143,16 +144,19 @@ try {
   assert.match(await message(), /DETENER/);
   assert.ok((await audio()).every((a) => !a.playing));
   assert.deepEqual(posts, []);
-  await scene('neutral');
-  await waitText('hands', '2 manos');
-  await page.waitForTimeout(400);
-  await page.locator('[data-panel="calibration"]').click();
   await page.locator('#show-commands').click();
-  assert.equal(await page.locator('#commands-page').isVisible(), true);
-  await page.locator('#show-calibration').click();
+  assert.equal(await page.locator('#commands').isVisible(), true);
+  await page.locator('#commands form button').click();
+  await scene('blank');
+  await waitText('hands', '0 manos');
   await page.locator('#calibrate').click();
-  await waitText('feedback', 'Posición neutral calibrada.');
-  await page.getByRole('button', { name: 'Cerrar calibración' }).click();
+  await waitText('calibration-status', 'Muestra las dos manos dentro del visor.');
+  assert.equal(await page.locator('#arm').isDisabled(), true);
+  await scene('neutral');
+  await waitText('calibration-status', 'Posición neutral calibrada.');
+  await waitText('calibration-result', 'Calibrada');
+  await waitText('gesture', 'Neutral');
+  await page.screenshot({ path: destination + '/evidencias-5-1/30-calibracion-verificada-camara-virtual.png' });
   await page.locator('[data-panel="history"]').click();
   assert.match(await page.locator('#log-entry').innerText(), /Posición neutral calibrada/);
   await page.locator('#log-older').click();
@@ -212,21 +216,30 @@ try {
   await page.waitForFunction(() => !document.querySelector('#arm').disabled);
   await page.locator('#arm').click();
   await waitText('controlState', 'Armado');
-  await scene('blank');
-  await waitText('controlState', 'Pérdida o ambigüedad · desarmado');
+  await scene('fists');
+  await waitText('controlState', 'Dos puños · desarmado');
   await waitText('http', 'HTTP 200 · DETENER');
   await scene('neutral');
   await waitText('gesture', 'Neutral');
-  assert.deepEqual(sent, ['DETENER']);
+  await page.locator('#arm').click();
+  await waitText('controlState', 'Armado');
+  await scene('blank');
+  await waitText('controlState', 'Pérdida o ambigüedad · desarmado');
+  await waitText('http', 'HTTP 200 · DETENER');
+  await page.screenshot({ path: destination + '/evidencias-5-1/31-detencion-simulada-perdida-seguimiento.png' });
+  await scene('neutral');
+  await waitText('gesture', 'Neutral');
+  assert.deepEqual(sent, ['DETENER', 'DETENER']);
   await page.locator('#arm').click();
   await waitText('controlState', 'Armado');
   await scene('sound');
   await waitText('http', 'HTTP 200 · ALTERNAR_SONIDO');
   assert.match(await page.locator('#event').innerText(), /ALTERNAR_SONIDO/);
+  await page.screenshot({ path: destination + '/evidencias-5-1/32-orden-simulada-http-wss.png' });
   channel.close({ code: 1008, reason: 'Fin de la prueba' });
   await waitText('http', 'HTTP 200 · DETENER');
   await page.waitForTimeout(500);
-  assert.deepEqual(sent, ['DETENER', 'ALTERNAR_SONIDO', 'DETENER']);
+  assert.deepEqual(sent, ['DETENER', 'DETENER', 'ALTERNAR_SONIDO', 'DETENER']);
   assert.equal(await page.locator('#arm').isDisabled(), true);
   await page.locator('#camera').click();
   assert.equal(await page.evaluate(() => window.virtualCamera.getTracks()[0].readyState), 'ended');

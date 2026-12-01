@@ -1,6 +1,7 @@
 import { openCamera, closeCamera } from './camera.js';
 import { createTracker, drawHands } from './hand-tracker.js';
-import { describe, bothFists, neutralPose } from './gesture-engine.js';
+import { describe, bothFists } from './gesture-engine.js';
+import { NeutralCalibration } from './calibration.js';
 import { EffectGestures } from './effect-gestures.js';
 import { Effects } from './effect-renderer.js';
 import { CommandController } from './command-controller.js';
@@ -11,10 +12,10 @@ import { tuning, vehicleId, wsUrl } from './config.js';
 import { $, set, log } from './ui.js';
 import { holdingVisualGesture, previewGestures } from './gesture-routing.js';
 
-import { bindPanels, panels } from './panels.js';
+import { bindMainPanels, mainPanels } from './panels.js';
 
-document.querySelector('main').insertAdjacentHTML('beforeend', panels);
-bindPanels();
+document.querySelector('main').insertAdjacentHTML('beforeend', mainPanels);
+bindMainPanels();
 
 const notice = (msg) => {
   set('feedback', msg);
@@ -22,6 +23,7 @@ const notice = (msg) => {
 };
 const fx = new EffectGestures(),
   visuals = new Effects(notice),
+  capture = new NeutralCalibration(),
   ctx = $('output').getContext('2d');
 const names = {
   idle: 'En espera de gesto',
@@ -88,11 +90,12 @@ const filter = new CommandController((command, reason) => {
 function buttons() {
   $('camera').textContent = starting || stream ? 'Cerrar cámara' : 'Iniciar cámara';
   $('calibrate').disabled = !stream || !tracker || remote.armed;
+  set('calibrate', capture.active ? 'Cancelar' : calibration ? 'Recalibrar' : 'Calibrar');
   $('swap').disabled = remote.armed;
   $('arm').textContent = remote.armed ? 'Deshabilitar envío' : 'Habilitar envío';
   $('arm').disabled =
     !remote.armed &&
-    (!stream ||
+    (!stream || capture.active ||
       !calibration ||
       !healthy ||
       !api.channel ||
@@ -113,13 +116,6 @@ function updateDrive(now, { command, neutral }) {
     }
   } else invalidSince = null;
 
-  if (bothFists(hands)) {
-    if (remote.armed) halt('Dos puños · desarmado');
-    else if (!fistsHeld && !remote.flight) filter.update('DETENER', now);
-    fistsHeld = true;
-    return;
-  }
-  fistsHeld = false;
   if (requireNeutral) {
     if (neutral) {
       requireNeutral = false;
@@ -133,8 +129,33 @@ function clearEffects() {
   fx.reset();
   visuals.stop();
 }
+function showCalibration(message, state) {
+  set('calibration-status', message);
+  $('calibration-status').dataset.state = state;
+  if ($('calibration-result')) {
+    set('calibration-result', calibration ? 'Calibrada' : capture.active ? 'En curso' : 'Sin calibrar');
+  }
+}
+function updateCalibration(now, visibleHands) {
+  const result = capture.update(visibleHands, now);
+  if (result.pose) {
+    calibration = result.pose;
+    requireNeutral = true;
+    showCalibration(result.message, 'ready');
+    set('controlState', 'Local · calibrado');
+    notice(result.message);
+    buttons();
+  } else {
+    showCalibration(result.message, capture.active ? 'progress' : 'idle');
+    if (!capture.active) buttons();
+  }
+}
 function halt(reason) {
   invalidSince = null;
+  if (capture.active) {
+    capture.cancel();
+    showCalibration('Calibración cancelada. Puedes volver a iniciarla.', 'idle');
+  }
   if (remote.armed) remote.disarm(reason);
   filter.reset();
   clearEffects();
@@ -158,6 +179,7 @@ function stopCamera(message = 'Cámara cerrada') {
   tracker = null;
   hands = [];
   calibration = null;
+  showCalibration('Inicia la cámara para calibrar.', 'idle');
   $('screen').style.aspectRatio = '';
   $('cover').hidden = false;
   $('output').hidden = true;
@@ -207,6 +229,7 @@ async function startCamera() {
     $('cover').hidden = true;
     $('output').hidden = false;
     lastFrame = performance.now();
+    showCalibration('Pulsa Calibrar y luego coloca ambas manos en el visor.', 'idle');
     notice('Prueba un efecto o calibra ambas manos para controlar la unidad.');
     let lastVideo = -1,
       lastDraw = -Infinity;
@@ -229,28 +252,33 @@ async function startCamera() {
           hands = model.hands(video, now, $('swap').checked).map((hand) => describe(hand, w / h));
           set('hands', hands.length + (hands.length === 1 ? ' mano' : ' manos'));
           const before = fx.mode;
-          if (releaseEffect && !holdingVisualGesture(hands)) releaseEffect = false;
-          const result = releaseEffect ? null : previewGestures(fx, hands, calibration, filter.active, now);
-          if (bothFists(hands)) {
+          if (capture.active) {
+            fistsHeld = false;
+            updateCalibration(now, hands);
+          } else if (bothFists(hands)) {
+            set('gesture', 'Dos puños');
             if (!fistsHeld) halt('Dos puños · desarmado');
             fistsHeld = true;
-          } else if (result?.visual) {
-            fistsHeld = false;
-            if (remote.armed) remote.disarm('Efecto visual · envío desarmado');
-            if (filter.active) set('command', 'DETENER · local');
-            filter.reset();
-            requireNeutral = true;
-            invalidSince = null;
-            set('gesture', 'Gesto visual');
           } else {
             fistsHeld = false;
-            if (result) updateDrive(now, result);
+            if (releaseEffect && !holdingVisualGesture(hands)) releaseEffect = false;
+            const result = releaseEffect ? null : previewGestures(fx, hands, calibration, filter.active, now);
+            if (result?.visual) {
+              if (remote.armed) remote.disarm('Efecto visual · envío desarmado');
+              if (filter.active) set('command', 'DETENER · local');
+              filter.reset();
+              requireNeutral = true;
+              invalidSince = null;
+              set('gesture', 'Gesto visual');
+            } else if (result) updateDrive(now, result);
+            if (before !== fx.mode) notice(names[fx.mode]);
           }
           visuals.render(ctx, video, fx, model, now);
           if (fx.mode === 'frame' || fx.mode === 'idle') drawHands(ctx, hands);
-          if (before !== fx.mode && result?.command !== 'DETENER') notice(names[fx.mode]);
-        } else if (now - lastFrame > tuning.lossMs && remote.armed)
-          halt('Video interrumpido · desarmado');
+        } else if (now - lastFrame > tuning.lossMs) {
+          if (remote.armed) halt('Video interrumpido · desarmado');
+          else if (capture.active) updateCalibration(now, []);
+        }
         frameId = requestAnimationFrame(frame);
       } catch (e) {
         stopCamera('Error de visión · ' + e.message);
@@ -393,28 +421,26 @@ addEventListener('keydown', (e) => {
   if (e.key === 'Escape') halt('DETENER · desarmado');
 });
 $('calibrate').onclick = () => {
-  const left = hands.find((h) => h.side === 'Left'),
-    right = hands.find((h) => h.side === 'Right');
-  if (
-    !left ||
-    !right?.fist ||
-    !left.fingers.every(Boolean) ||
-    performance.now() - lastFrame > tuning.lossMs
-  ) {
-    notice(
-      'Para calibrar, muestra la izquierda abierta y la derecha cerrada. Revisa las etiquetas en pantalla.'
-    );
-    return;
+  if (capture.active) {
+    capture.cancel();
+    showCalibration('Calibración cancelada. Puedes volver a iniciarla.', 'idle');
+  } else {
+    calibration = null;
+    filter.reset();
+    clearEffects();
+    capture.start(performance.now());
+    requireNeutral = true;
+    set('controlState', 'Local · desarmado');
+    set('gesture', 'Calibrando');
+    showCalibration('Coloca la izquierda abierta y la derecha en puño.', 'progress');
   }
-  calibration = neutralPose(hands);
-  filter.reset();
-  requireNeutral = true;
-  notice('Posición neutral calibrada.');
   buttons();
 };
 $('swap').onchange = () => {
+  capture.cancel();
   calibration = null;
   filter.reset();
+  showCalibration('Lados intercambiados. Vuelve a calibrar.', 'idle');
   notice('Lateralidad intercambiada. Vuelve a calibrar.');
   buttons();
 };

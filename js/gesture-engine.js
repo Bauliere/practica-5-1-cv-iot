@@ -1,5 +1,6 @@
 import { tuning } from './config.js';
 const degrees = (x) => (x * 180) / Math.PI;
+export const angleDifference = (angle, reference) => ((angle - reference + 540) % 360) - 180;
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const angle = (a, b, c) => {
   const product = dist(a, b) * dist(b, c);
@@ -54,9 +55,25 @@ export function describe(hand, aspect = 1) {
   };
 }
 export const bothFists = (hands) => hands.length === 2 && hands.every((h) => h.fist);
-export function neutralPose(hands) {
+const openForControl = (hand) => hand?.fingers.filter(Boolean).length >= 3;
+
+export function neutralPosture(hands) {
   const left = hands.find((h) => h.side === 'Left');
-  if (!left || hands.length !== 2 || hands.every((h) => h.side === 'Left')) return null;
+  const right = hands.find((h) => h.side === 'Right');
+  if (!left || !right) {
+    if (!hands.length) return 'Muestra las dos manos dentro del visor.';
+    if (hands.length === 2) return 'Separa las manos para distinguir izquierda y derecha.';
+    return left ? 'Falta la mano derecha. Muestra el puño derecho.' : 'Falta la mano izquierda. Muestra la palma izquierda.';
+  }
+  if (!openForControl(left) || left.pinch < tuning.pinchOpen) return 'Abre la izquierda y separa el pulgar del índice.';
+  if (!right.fist) return 'Cierra la derecha en puño y mantenla visible.';
+  if (!Number.isFinite(left.roll) || !Number.isFinite(left.pitch)) return 'Gira la palma izquierda hacia la cámara.';
+  return '';
+}
+
+export function neutralPose(hands) {
+  if (neutralPosture(hands)) return null;
+  const left = hands.find((h) => h.side === 'Left');
   return { roll: left.roll, pitch: left.pitch };
 }
 export function isNeutral(hands, neutral, config = tuning) {
@@ -64,9 +81,9 @@ export function isNeutral(hands, neutral, config = tuning) {
     right = hands.find((h) => h.side === 'Right');
   return !!(
     neutral &&
-    left?.fingers.every(Boolean) &&
+    openForControl(left) &&
     right?.fist &&
-    Math.abs(((left.roll - neutral.roll + 540) % 360) - 180) < config.tiltRelease &&
+    Math.abs(angleDifference(left.roll, neutral.roll)) < config.tiltRelease &&
     Math.abs(left.pitch - neutral.pitch) < config.tiltRelease
   );
 }
@@ -75,7 +92,7 @@ export function vehicleGesture(hands, neutral, previous, config = tuning) {
   const left = hands.find((h) => h.side === 'Left'),
     right = hands.find((h) => h.side === 'Right');
   if (!left || !right || !neutral) return null;
-  const dx = ((left.roll - neutral.roll + 540) % 360) - 180,
+  const dx = angleDifference(left.roll, neutral.roll),
     dy = left.pitch - neutral.pitch;
   const horizontal = dx < 0 ? 'GIRAR_IZQUIERDA' : 'GIRAR_DERECHA';
   const vertical = dy > 0 ? 'AVANZAR' : 'RETROCEDER';
@@ -89,6 +106,6 @@ export function vehicleGesture(hands, neutral, previous, config = tuning) {
   if (!right.fist && right.pinch < config.pinchClose) extra = 'ALTERNAR_SONIDO';
   else extra = { 1000: 'SUBIR_CAJA', 1100: 'BAJAR_CAJA', 1110: 'ALTERNAR_LUCES' }[shape] || null;
   if (direction && extra) return null;
-  if (direction && left.fingers.filter(Boolean).length >= 3 && right.fist) return direction;
-  return !direction && left.fingers.filter(Boolean).length >= 3 ? extra : null;
+  if (direction && openForControl(left) && right.fist) return direction;
+  return !direction && openForControl(left) ? extra : null;
 }

@@ -16,13 +16,13 @@ Usa un navegador moderno con WebGL2, WebAssembly y cámara, en localhost o HTTPS
 | Abre pulgar e índice de la mano izquierda y junta las puntas una vez. | Sandevistan fija un recuadro, congela el exterior y estampa siluetas de color sobre verde. Muévete dentro del recuadro. Tu figura en vivo queda delante. | Termina a los 9 s. Puedes interrumpirlo con Esc, Detener o dos puños. |
 | Muestra la palma levantada de frente, con los cuatro dedos largos extendidos y juntos, y el pulgar extendido pegado al índice, durante 360 ms. | Meimei se coloca del lado de la mano levantada. Suena el MP3 navideño y cae nieve cuadrada lentamente. | Baja la mano, separa los dedos o usa Detener. |
 
-La pinza izquierda activa el efecto y la derecha se reserva al sonido del vehículo cuando la izquierda está neutral. Se rearma al volver a abrir los dedos. Si al hacer clic aparece el índice de la otra mano a suficiente distancia horizontal y vertical, los dos índices delimitan la diagonal del recuadro. Con una sola mano se usa una ventana del 70 % del ancho y el 68 % de la altura, situada alrededor del clic y limitada al encuadre. El marco y Meimei reproducen una sola pista durante su efecto. **Sonido activo** permite silenciarla. Las imágenes seleccionables del panel son referencias del usuario.
+La pinza izquierda activa el efecto y la derecha se reserva al sonido del vehículo cuando la izquierda está neutral. Se rearma al volver a abrir los dedos. Si al hacer clic aparece el índice de la otra mano a suficiente distancia horizontal y vertical, los dos índices delimitan la diagonal del recuadro. Con una sola mano se usa una ventana del 70 % del ancho y el 68 % de la altura, situada alrededor del clic y limitada al encuadre. El marco y Meimei reproducen una sola pista durante su efecto. **Sonido activo** permite silenciarla.
 
 ### Gestos de conducción propuestos
 
 El enunciado remite a unas reglas de negocio, pero en los textos recibidos no figura la correspondencia completa. Esta es una propuesta local, reemplazable en `js/gesture-engine.js`. Los nombres provienen del cliente CONTROL existente. Los valores numéricos del catálogo se resuelven en cada conexión.
 
-Primero levanta la mano izquierda abierta en posición cómoda y mantén cerrado el puño derecho. Comprueba las etiquetas en el visor y pulsa **Calibrar posición neutral**. Si el dispositivo ya espeja la captura, puedes intercambiar los lados y recalibrar. Cada mano tiene 21 puntos. El espejo se aplica al video y al dibujo juntos.
+En la pantalla principal, pulsa **Iniciar cámara** y concede permiso. Con ambas manos aún libres, pulsa **Calibrar**. Tienes 15 segundos para levantar la izquierda abierta y la derecha en puño sin volver a tocar el botón. Sigue los avisos y mantén la postura quieta hasta ver **Calibrada**. Si las etiquetas están invertidas, activa **Intercambiar manos** y repite. Cada mano tiene 21 puntos. El espejo se aplica al video y al dibujo juntos.
 
 | Mano izquierda | Mano derecha | Símbolo |
 |---|---|---|
@@ -68,7 +68,7 @@ Se consultó en sólo lectura el código local de `vehiculo_iot`, revisión `361
 
 `id_comando` identifica el registro que requiere el POST. `codigo` es el valor operativo que aparece en estado y eventos. El registro distingue candidato, solicitud, respuesta HTTP y mensaje WSS.
 
-**Validación remota pendiente.** Las consultas de lectura al host histórico para OpenAPI, salud, RDS y catálogo agotaron el tiempo de espera. No se obtuvo un catálogo vigente, un código HTTP de AWS ni un evento WSS real. Según el código de 4.3, los movimientos distintos de DETENER pueden exigir un dispositivo conectado. La práctica requiere mantenerlo desconectado. Si el servicio devuelve un rechazo, conserva su HTTP y detalle. [Swagger histórico](https://vehiculo-iot.34-225-114-88.sslip.io/docs)
+**Validación en AWS.** Se confirmó el catálogo autenticado de nueve comandos y se abrió WSS tanto en Vercel como en un observador independiente. La unidad indicó dispositivo desconectado. Una solicitud de prueba **DETENER** obtuvo HTTP 200 y el mismo evento apareció en ambos canales. Este ensayo se realizó sin webcam. El backend 4.3 requiere un dispositivo conectado para los demás movimientos. Por la restricción de hardware de esta práctica, se verifican los gestos y esos movimientos con simulación. [Swagger](https://vehiculo-iot.34-225-114-88.sslip.io/docs)
 
 ### Comportamiento de control
 
@@ -80,7 +80,7 @@ Se consultó en sólo lectura el código local de `vehiculo_iot`, revisión `361
 
 ## Pruebas reproducibles
 
-Con Node 24, `npm test` ejecuta las 23 pruebas de geometría, filtros y contratos. Para la prueba de navegador, deja `py servir.py` ejecutándose y usa otra terminal en el repositorio.
+Con Node 24, `npm test` ejecuta las pruebas de geometría, filtros y contratos. Para la prueba de navegador, deja `py servir.py` ejecutándose y usa otra terminal en el repositorio.
 
 ```powershell
 npm ci
@@ -92,7 +92,7 @@ La prueba usa un flujo de cámara virtual construido con fotografías de HaGRID.
 
 | Prueba ejecutada | Esperado y observado |
 |---|---|
-| Geometría, conducción y fallos | 23 pruebas aprobadas. Incluyen los ocho símbolos de movimiento o mecanismo, STOP, pérdida, ambigüedad, duplicados, fallo HTTP, STOP fallido y respuestas tardías. |
+| Geometría, conducción y fallos | Pruebas aprobadas. Incluyen los ocho símbolos de movimiento o mecanismo, STOP, pérdida, ambigüedad, duplicados, fallo HTTP, STOP fallido y respuestas tardías. |
 | Cámara virtual con dos L | Dos manos, máscara de falso color en los cuatro dedos y reproducción efectiva del audio Lacsarel. |
 | Pinza y movimiento | Exterior congelado, figura segmentada, estelas de colores y salida con Esc. |
 | Palma de frente, dorso y dedos separados | La palma junta activa la música, Meimei y la nieve. Las otras dos fotografías quedan sin ese efecto. |
@@ -100,7 +100,7 @@ La prueba usa un flujo de cámara virtual construido con fotografías de HaGRID.
 | Sesión 4.3 simulada en Chromium | Calibración, armado, gesto de sonido, POST con ID de catálogo, HTTP 200, evento correspondiente, corte WSS, un STOP y desarme sin reenvío. |
 | Grabaciones de referencia | Se inspeccionó la composición de ambos videos. Al volver a analizar la captura de WhatsApp con el efecto y los puntos ya dibujados, en 81 muestras el modelo no recuperó las dos manos simultáneamente. La prueba positiva del cuadro usó fotografías limpias. |
 
-Quedan para la demostración una prueba con la webcam del usuario y un teléfono físico, mediciones de latencia y falsos positivos en esa iluminación, la revisión de la tabla oficial, la sesión AWS con observador WSS independiente y las evidencias institucionales. Las capturas de la prueba virtual son identificables como pruebas de software.
+Quedan para la demostración una prueba con la webcam del usuario y un teléfono físico, mediciones de latencia y falsos positivos en esa iluminación, la revisión de la tabla oficial, la confirmación de DETENER iniciado por gesto físico y las evidencias institucionales. Las capturas de la prueba virtual son identificables como pruebas de software.
 
 ## Entrega e integración posterior
 

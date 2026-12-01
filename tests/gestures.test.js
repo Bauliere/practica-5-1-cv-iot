@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { describe, neutralPose, vehicleGesture } from '../js/gesture-engine.js';
 import { EffectGestures } from '../js/effect-gestures.js';
 import { CommandController } from '../js/command-controller.js';
+import { NeutralCalibration } from '../js/calibration.js';
 
 function hand(side = 'Right', pose = 'palm', aspect = 1) {
   const xy = [
@@ -96,6 +97,48 @@ test('Meimei espera 360 ms y cede inmediatamente ante dos puños', () => {
 const left = hand('Left'),
   right = hand('Right', 'fist'),
   neutral = neutralPose([left, right]);
+
+test('calibrar permite levantar las manos después de pulsar y confirma varias muestras estables', () => {
+  const calibration = new NeutralCalibration();
+  const open = { ...left, fingers: [true, true, true, false] };
+  calibration.start(0);
+  assert.match(calibration.update([], 10).message, /dos manos/);
+  assert.match(calibration.update([open], 60).message, /mano derecha/);
+  for (let time = 100; time < 500; time += 100) {
+    assert.equal(calibration.update([open, right], time).pose, undefined);
+  }
+  const { pose } = calibration.update([open, right], 500);
+  assert.ok(Math.abs(pose.roll - neutral.roll) < 1e-6);
+  assert.equal(pose.pitch, neutral.pitch);
+  assert.equal(calibration.active, false);
+});
+
+test('calibrar descarta muestras tras pérdida, un giro brusco o un hueco entre cuadros', () => {
+  const calibration = new NeutralCalibration();
+  calibration.start(0);
+  for (const time of [0, 100, 200, 300]) calibration.update([left, right], time);
+  assert.match(calibration.update([right], 350).message, /mano izquierda/);
+  assert.equal(calibration.update([left, right], 450).pose, undefined);
+  assert.equal(calibration.update([left, right], 800).pose, undefined);
+  const tilted = { ...left, roll: left.roll + 20 };
+  for (const time of [900, 1000, 1100, 1200]) {
+    assert.equal(calibration.update([tilted, right], time).pose, undefined);
+  }
+  assert.ok(Math.abs(calibration.update([tilted, right], 1300).pose.roll - tilted.roll) < 1e-6);
+  calibration.start(1400);
+  assert.match(calibration.update([], 16400).message, /agotó el tiempo/);
+  assert.equal(calibration.active, false);
+});
+
+test('calibrar promedia el giro circular al cruzar el límite de ±180°', () => {
+  const calibration = new NeutralCalibration();
+  calibration.start(0);
+  for (const time of [0, 100, 200, 300]) {
+    const roll = time % 200 === 0 ? 179 : -179;
+    assert.equal(calibration.update([{ ...left, roll }, right], time).pose, undefined);
+  }
+  assert.ok(Math.abs(calibration.update([{ ...left, roll: 180 }, right], 400).pose.roll) > 179);
+});
 for (const [symbol, roll, pitch] of [
   ['AVANZAR', 0, 30],
   ['RETROCEDER', 0, -30],

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="es-MX">
+<html lang="es-MX" data-type="tool">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -16,17 +16,11 @@
     <a class="skip" href="#visor">Saltar al visor</a>
     <header>
       <div class="wrap top">
-        <span class="brand"><i aria-hidden="true"></i> Soluciones IoT</span
-        ><span>Práctica 5.1</span>
+        <h1 class="brand"><i aria-hidden="true"></i> Manos en cuadro</h1>
+        <span>Visión IoT · Práctica 5.1</span>
       </div>
     </header>
     <main class="wrap">
-      <div class="heading">
-        <div>
-          <p class="kicker">Laboratorio de visión</p>
-          <h1>Manos en cuadro<span>.</span></h1>
-        </div>
-      </div>
       <div class="studio">
         <section id="visor" aria-label="Visor de cámara">
           <div class="monitor">
@@ -51,7 +45,7 @@
             </div>
             <div class="transport">
               <button id="camera" class="primary">Iniciar cámara</button
-              ><button id="sound" aria-pressed="true">Sonido activo</button
+              ><button id="sound" aria-pressed="true" aria-label="Sonido de los efectos">Sonido activo</button
               ><button id="stop" class="stop">■ Detener</button>
             </div>
           </div>
@@ -61,16 +55,34 @@
         </section>
         <aside class="control-panel" aria-label="Control del carrito">
           <div id="drive">
-            <h2>Máquina de carga</h2>
-            <div class="session-actions">
-              <button type="button" data-panel="calibration">Calibración</button>
+            <div class="unit-heading">
+              <h2>Máquina de carga</h2>
+              <span>Unidad 1</span>
+            </div>
+            <section class="calibration-card" aria-labelledby="calibration-heading">
+              <div class="calibration-heading">
+                <h3 id="calibration-heading">Calibración</h3>
+                <b id="calibration-result">Sin calibrar</b>
+              </div>
+              <p>Izquierda abierta · Derecha en puño</p>
+              <p id="calibration-status" role="status">Inicia la cámara.</p>
+              <div class="session-actions">
+                <button type="button" id="calibrate" disabled>Calibrar posición neutral</button>
+                <label class="check"><input type="checkbox" id="swap"> Intercambiar manos</label>
+              </div>
+            </section>
+            <div class="session-actions drive-actions">
+              <button type="button" id="arm" disabled>Habilitar envío</button>
+              <button type="button" id="show-commands">Ver comandos</button>
               <button type="button" data-panel="history">Registro</button>
             </div>
-            <button id="arm" disabled>Habilitar envío</button
-            ><b id="controlState">Local · desarmado</b>
+            <b id="controlState">Local · desarmado</b>
           </div>
           <section id="telemetry">
-            <h2>Estado de la unidad 1</h2>
+            <div class="telemetry-heading">
+              <h2>Estado de la prueba</h2>
+              <button type="button" id="aws-open">Conectar con AWS</button>
+            </div>
             <div class="metrics">
               <div><span>Gesto</span><strong id="gesture">Sin seguimiento</strong></div>
               <div><span>Orden solicitada</span><strong id="command">Ninguna</strong></div>
@@ -81,7 +93,6 @@
               API <b id="api">Sin verificar</b> · WSS <b id="wss">Cerrado</b> · RDS
               <b id="rds">Sin verificar</b>
             </p>
-            <button type="button" id="aws-open">Conexión de prueba con AWS</button>
           </section>
         </aside>
       </div>
