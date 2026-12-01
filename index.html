@@ -44,11 +44,9 @@
                 aria-label="Cámara en espejo con efectos y seguimiento de manos"
               ></canvas>
               <div id="cover">
-                <img
-                  id="poster"
-                  src="./assets/marco.webp"
-                  alt="Fotograma de referencia del marco de falso color entre las manos"
-                />
+                <span class="camera-marker" aria-hidden="true"></span>
+                <strong>Cámara en espera</strong>
+                <span>Inicia la cámara y muestra ambas manos.</span>
               </div>
             </div>
             <div class="transport">
@@ -61,9 +59,9 @@
             Inicia la cámara para calibrar o probar un gesto.
           </p>
         </section>
-        <aside>
+        <aside class="control-panel" aria-label="Control del carrito">
           <div id="drive">
-            <h2>Control gestual</h2>
+            <h2>Máquina de carga</h2>
             <div class="session-actions">
               <button type="button" data-panel="calibration">Calibración</button>
               <button type="button" data-panel="history">Registro</button>
@@ -72,7 +70,7 @@
             ><b id="controlState">Local · desarmado</b>
           </div>
           <section id="telemetry">
-            <h2>Unidad 1 · Máquina de carga</h2>
+            <h2>Estado de la unidad 1</h2>
             <div class="metrics">
               <div><span>Gesto</span><strong id="gesture">Sin seguimiento</strong></div>
               <div><span>Orden solicitada</span><strong id="command">Ninguna</strong></div>

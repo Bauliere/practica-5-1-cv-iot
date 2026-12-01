@@ -138,29 +138,25 @@ input[type='password'] {
   aspect-ratio: 16/9;
   overflow: hidden;
 }
-#cover,
-#output,
-#poster {
+#cover, #output {
   width: 100%;
   height: 100%;
-  display: block;
 }
-#poster {
-  object-fit: cover;
+#cover {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 5px;
+  color: #ced6cc;
+  text-align: center;
+  font-size: .8rem;
 }
-#poster.portrait {
-  object-fit: contain;
-  background: #ecebe5;
-}
-#caption {
-  position: absolute;
-  bottom: 12px;
-  left: 12px;
-  background: #141711df;
-  color: white;
-  padding: 4px 8px;
-  border-radius: 3px;
-  font-size: 0.78rem;
+#cover strong { color: #f3f6ee; }
+.camera-marker {
+  width: 26px;
+  height: 18px;
+  border: 2px solid var(--signal);
+  border-radius: 4px;
 }
 #output {
   transform: scaleX(-1);
@@ -397,7 +393,6 @@ main.wrap { margin-block: 0; display: grid; grid-template-rows: auto minmax(0, 1
 #visor { display: grid; grid-template-rows: minmax(0, 1fr) auto; min-height: 0; }
 .monitor { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
 .screen { aspect-ratio: auto !important; min-height: 0; }
-#poster { object-fit: contain; }
 .studio aside { align-self: start; }
 #drive, #telemetry { margin: 0 0 6px; }
 #drive h2, #telemetry h2 { margin: 0 0 5px; font-size: 1rem; }
@@ -419,7 +414,7 @@ footer .wrap { gap: 2px; }
   .studio aside { display: grid; gap: 3px; }
 }
 @media (max-height: 520px) and (orientation: landscape) {
-  .studio { grid-template-columns: minmax(0, 1fr) minmax(230px, .68fr); }
+  .studio { grid-template-columns: minmax(0, 1fr) minmax(264px, .72fr); }
   .heading { margin: 3px 0; }
   .top { height: 30px; }
   .feedback { min-height: 1.4em; }
@@ -435,4 +430,11 @@ footer .wrap { gap: 2px; }
   .session-actions button { padding-inline: 7px; }
   #drive, #telemetry { margin-bottom: 3px; }
   footer { padding-block: 1px; }
+}
+
+.control-panel { background: #e9ebe2; border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; }
+#telemetry { border-top: 1px solid var(--line); padding-top: 5px; }
+.metrics div { border-top: 0; border-left: 2px solid var(--line); padding: 1px 6px; }
+@media (max-height: 520px) and (orientation: landscape) {
+  .control-panel { padding-block: 2px; }
 }
