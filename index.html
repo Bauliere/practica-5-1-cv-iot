@@ -63,6 +63,15 @@
           </p>
         </section>
         <aside>
+          <div id="drive">
+            <h2>Control gestual</h2>
+            <div class="session-actions">
+              <button type="button" data-panel="calibration">Calibración</button>
+              <button type="button" data-panel="history">Registro</button>
+            </div>
+            <button id="arm" disabled>Habilitar envío</button
+            ><b id="controlState">Local · desarmado</b>
+          </div>
           <div id="gallery">
             <h2>Efectos</h2>
             <div class="effects">
@@ -86,27 +95,6 @@
               </button>
             </div>
             <p class="note">Dos puños o la tecla Esc detienen el efecto.</p>
-          </div>
-          <div id="drive">
-            <h2>Control gestual</h2>
-            <p>Abre la izquierda en posición neutral y cierra la derecha para calibrar.</p>
-            <button id="calibrate" disabled>Calibrar posición neutral</button>
-            <label class="check"
-              ><input type="checkbox" id="swap" /> Intercambiar izquierda y derecha</label
-            >
-            <details>
-              <summary>Guía de comandos provisionales</summary>
-              <p>
-                Inclina la izquierda hacia los lados para girar, hacia la cámara para avanzar y
-                hacia atrás para retroceder. Mantén el puño derecho cerrado.
-              </p>
-              <p>
-                Con la izquierda neutral, muestra uno, dos o tres dedos de la derecha para subir
-                caja, bajar caja o alternar luces. Haz pinza para alternar sonido.
-              </p>
-            </details>
-            <button id="arm" disabled>Habilitar envío</button
-            ><b id="controlState">Local · desarmado</b>
           </div>
         </aside>
       </div>
@@ -135,10 +123,6 @@
           </p>
         </details>
       </section>
-      <details class="history">
-        <summary>Registro de la sesión</summary>
-        <ol id="log"></ol>
-      </details>
     </main>
     <footer>
       <div class="wrap">

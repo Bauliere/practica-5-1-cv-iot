@@ -146,8 +146,18 @@ try {
   await scene('neutral');
   await waitText('hands', '2 manos');
   await page.waitForTimeout(400);
+  await page.locator('[data-panel="calibration"]').click();
+  await page.locator('#show-commands').click();
+  assert.equal(await page.locator('#commands-page').isVisible(), true);
+  await page.locator('#show-calibration').click();
   await page.locator('#calibrate').click();
   await waitText('feedback', 'Posición neutral calibrada.');
+  await page.getByRole('button', { name: 'Cerrar calibración' }).click();
+  await page.locator('[data-panel="history"]').click();
+  assert.match(await page.locator('#log-entry').innerText(), /Posición neutral calibrada/);
+  await page.locator('#log-older').click();
+  assert.match(await page.locator('#log-position').innerText(), /^2 de /);
+  await page.getByRole('button', { name: 'Cerrar registro' }).click();
   assert.equal(await page.locator('#arm').isDisabled(), true);
   assert.deepEqual(posts, []);
   // Ninguna llamada de esta parte llega a AWS. Los eventos y las respuestas vienen de Playwright.

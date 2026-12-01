@@ -11,6 +11,11 @@ import { tuning, vehicleId, wsUrl } from './config.js';
 import { $, set, log } from './ui.js';
 import { holdingVisualGesture, previewGestures } from './gesture-routing.js';
 
+import { bindPanels, panels } from './panels.js';
+
+document.querySelector('main').insertAdjacentHTML('beforeend', panels);
+bindPanels();
+
 const notice = (msg) => {
   set('feedback', msg);
   log(msg);

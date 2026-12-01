@@ -400,3 +400,28 @@ footer {
     transition: none !important;
   }
 }
+
+dialog {
+  width: min(460px, calc(100% - 24px));
+  max-width: none;
+  max-height: calc(100% - 12px);
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 12px 16px 16px;
+  background: var(--paper);
+  color: var(--ink);
+}
+dialog::backdrop { background: #090e0bd9; }
+.dialog-heading { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 8px; }
+.dialog-heading h2 { margin: 0; }
+.dialog-heading button { min-width: 44px; font-size: 1.3rem; line-height: 1; }
+.calibration-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; }
+#calibration-status, #log-entry { overflow-wrap: anywhere; }
+#calibration-status { font-size: .82rem; color: var(--sub); margin: 6px 0 10px; }
+.command-guide { padding-left: 18px; margin-bottom: 10px; }
+.command-guide li + li { margin-top: 4px; }
+.log-pages { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 6px; font-size: .8rem; }
+.log-pages button { padding-inline: 6px; }
+.session-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+#drive { margin-bottom: 20px; }
