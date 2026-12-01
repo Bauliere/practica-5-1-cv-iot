@@ -205,9 +205,10 @@ try {
       })
     );
   });
-  await page.getByText('Conexión de prueba con AWS', { exact: true }).click();
+  await page.locator('#aws-open').click();
   await page.locator('#token').fill('test-token-simulado');
   await page.locator('#connect').click();
+  await page.getByRole('button', { name: 'Cerrar conexión AWS' }).click();
   await page.waitForFunction(() => !document.querySelector('#arm').disabled);
   await page.locator('#arm').click();
   await waitText('controlState', 'Armado');

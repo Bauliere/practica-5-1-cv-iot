@@ -219,48 +219,8 @@ button.primary {
 aside {
   padding: 1px 0;
 }
-.effects {
-  border-top: 1px solid var(--line);
-}
-.effect {
-  display: flex;
-  align-items: center;
-  text-align: left;
-  gap: 14px;
-  width: 100%;
-  border: 0;
-  border-bottom: 1px solid var(--line);
-  border-radius: 0;
-  padding: 14px 8px;
-}
-.effect[aria-pressed='true'] {
-  background: #e5e7dc;
-  box-shadow: inset 3px 0 var(--accent);
-}
-.effect img {
-  width: clamp(60px, 7vw, 100px);
-  aspect-ratio: 1.25;
-  object-fit: cover;
-  border-radius: 3px;
-}
-.effect .cat {
-  object-position: center 38%;
-}
-.effect strong,
-.effect small,
 .metrics strong,
-.metrics span {
-  display: block;
-}
-.effect strong {
-  font-size: 1.06rem;
-}
-.effect small {
-  margin-top: 4px;
-  color: #4d524a;
-  font-size: 0.87rem;
-  line-height: 1.35;
-}
+.metrics span { display: block; }
 details {
   border-top: 1px solid var(--line);
   margin-top: 16px;
@@ -359,9 +319,6 @@ footer {
     align-items: start;
     gap: 12px;
   }
-  .effect img {
-    width: 80px;
-  }
   .metrics {
     grid-template-columns: 1fr 1fr;
   }
@@ -425,3 +382,57 @@ dialog::backdrop { background: #090e0bd9; }
 .log-pages button { padding-inline: 6px; }
 .session-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
 #drive { margin-bottom: 20px; }
+
+body {
+  min-height: 100dvh;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+main.wrap { margin-block: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); }
+.top { height: 38px; }
+.heading { margin: 8px 0; }
+.heading h1 { font-size: clamp(1.6rem, 4vw, 3rem); }
+.kicker { display: none; }
+.studio { gap: 12px; min-height: 0; }
+#visor { display: grid; grid-template-rows: minmax(0, 1fr) auto; min-height: 0; }
+.monitor { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
+.screen { aspect-ratio: auto !important; min-height: 0; }
+#poster { object-fit: contain; }
+.studio aside { align-self: start; }
+#drive, #telemetry { margin: 0 0 6px; }
+#drive h2, #telemetry h2 { margin: 0 0 5px; font-size: 1rem; }
+.session-actions { margin: 4px 0; }
+#drive > button { margin: 0; }
+.metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 10px; }
+.metrics strong { font-size: .84rem; }
+.metrics div { padding-top: 3px; }
+.feedback { margin: 4px 0; font-size: .78rem; min-height: 2.8em; }
+.services { margin: 5px 0; font-size: .78rem; }
+footer { padding: 4px 0; font-size: .72rem; }
+footer .wrap { gap: 2px; }
+#aws-dialog .net { display: grid; align-items: stretch; grid-template-columns: 1fr; }
+@media (min-height: 320px) {
+  body { height: 100dvh; }
+}
+@media (max-width: 780px) and (orientation: portrait) {
+  .studio { grid-template-rows: minmax(0, 1fr) auto; }
+  .studio aside { display: grid; gap: 3px; }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .studio { grid-template-columns: minmax(0, 1fr) minmax(230px, .68fr); }
+  .heading { margin: 3px 0; }
+  .top { height: 30px; }
+  .feedback { min-height: 1.4em; }
+  .bar, .transport { padding: 4px 8px; }
+  #drive button, #aws-open { min-height: 36px; padding-block: 4px; }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .studio { grid-template-rows: minmax(0, 1fr); }
+  #drive h2, #telemetry h2 { font-size: .9rem; margin-bottom: 2px; }
+  .metrics div { padding-top: 1px; }
+  .metrics span, .metrics strong, .services { font-size: .72rem; line-height: 1.2; }
+  .session-actions { gap: 4px; margin: 2px 0; }
+  .session-actions button { padding-inline: 7px; }
+  #drive, #telemetry { margin-bottom: 3px; }
+  footer { padding-block: 1px; }
+}

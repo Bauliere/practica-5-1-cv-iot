@@ -49,7 +49,6 @@
                   src="./assets/marco.webp"
                   alt="Fotograma de referencia del marco de falso color entre las manos"
                 />
-                <span id="caption">Referencia · Lacsarel</span>
               </div>
             </div>
             <div class="transport">
@@ -59,7 +58,7 @@
             </div>
           </div>
           <p class="feedback" id="feedback" role="status">
-            Elige una referencia o inicia la cámara para probar un gesto.
+            Inicia la cámara para calibrar o probar un gesto.
           </p>
         </section>
         <aside>
@@ -72,42 +71,27 @@
             <button id="arm" disabled>Habilitar envío</button
             ><b id="controlState">Local · desarmado</b>
           </div>
-          <div id="gallery">
-            <h2>Efectos</h2>
-            <div class="effects">
-              <button class="effect" data-id="frame" aria-pressed="true">
-                <img src="./assets/marco.webp" alt="" /><span
-                  ><strong>Lacsarel</strong
-                  ><small>Forma un cuadro con ambos índices y pulgares.</small></span
-                >
-              </button>
-              <button class="effect" data-id="trail" aria-pressed="false">
-                <img src="./assets/estela.webp" alt="" /><span
-                  ><strong>Sandevistan</strong
-                  ><small>Con la mano izquierda, abre la pinza y junta pulgar e índice una vez.</small></span
-                >
-              </button>
-              <button class="effect" data-id="palm" aria-pressed="false">
-                <img class="cat" src="./assets/meimei.jpg" alt="" /><span
-                  ><strong>Meimei navideño</strong
-                  ><small>Levanta la palma hacia la cámara con los cinco dedos juntos.</small></span
-                >
-              </button>
+          <section id="telemetry">
+            <h2>Unidad 1 · Máquina de carga</h2>
+            <div class="metrics">
+              <div><span>Gesto</span><strong id="gesture">Sin seguimiento</strong></div>
+              <div><span>Orden solicitada</span><strong id="command">Ninguna</strong></div>
+              <div><span>Respuesta HTTP</span><strong id="http">Sin solicitud</strong></div>
+              <div><span>Último evento WSS</span><strong id="event">Sin evento</strong></div>
             </div>
-            <p class="note">Dos puños o la tecla Esc detienen el efecto.</p>
-          </div>
+            <p class="services">
+              API <b id="api">Sin verificar</b> · WSS <b id="wss">Cerrado</b> · RDS
+              <b id="rds">Sin verificar</b>
+            </p>
+            <button type="button" id="aws-open">Conexión de prueba con AWS</button>
+          </section>
         </aside>
       </div>
-      <section id="telemetry">
-        <h2>Unidad 1 · Máquina de carga</h2>
-        <div class="metrics">
-          <div><span>Gesto</span><strong id="gesture">Sin seguimiento</strong></div>
-          <div><span>Orden solicitada</span><strong id="command">Ninguna</strong></div>
-          <div><span>Respuesta HTTP</span><strong id="http">Sin solicitud</strong></div>
-          <div><span>Último evento WSS</span><strong id="event">Sin evento</strong></div>
-        </div>
-        <details>
-          <summary>Conexión de prueba con AWS</summary>
+      <dialog id="aws-dialog" aria-labelledby="aws-title">
+        <header class="dialog-heading">
+          <h2 id="aws-title">Conexión de prueba con AWS</h2>
+          <form method="dialog"><button aria-label="Cerrar conexión AWS">×</button></form>
+        </header>
           <div class="net">
             <label
               >Token temporal de sesión 4.3<input
@@ -117,12 +101,7 @@
                 spellcheck="false" /></label
             ><button id="connect">Conectar servicios</button>
           </div>
-          <p class="services">
-            API <b id="api">Sin verificar</b> · WSS <b id="wss">Cerrado</b> · RDS
-            <b id="rds">Sin verificar</b>
-          </p>
-        </details>
-      </section>
+      </dialog>
     </main>
     <footer>
       <div class="wrap">

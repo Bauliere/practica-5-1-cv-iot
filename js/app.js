@@ -29,11 +29,6 @@ const names = {
   trail: 'Sandevistan',
   palm: 'Meimei navideño'
 };
-const preview = {
-  frame: ['marco.webp', 'Ventana entre los índices y pulgares'],
-  trail: ['estela.webp', 'Estela arcoíris en el recuadro'],
-  palm: ['meimei.jpg', 'Meimei con gorro y pata levantada']
-};
 let tracker,
   stream,
   frameId,
@@ -443,20 +438,8 @@ $('sound').onclick = () => {
   $('sound').setAttribute('aria-pressed', String(!visuals.muted));
   set('sound', visuals.muted ? 'Sonido apagado' : 'Sonido activo');
 };
-document.querySelectorAll('.effect').forEach(
-  (button) =>
-    (button.onclick = () => {
-      const key = button.dataset.id;
-      document
-        .querySelectorAll('.effect')
-        .forEach((b) => b.setAttribute('aria-pressed', String(b === button)));
-      $('poster').src = './assets/' + preview[key][0];
-      $('poster').alt = preview[key][1];
-      $('poster').classList.toggle('portrait', key === 'palm');
-      set('caption', 'Referencia · ' + names[key]);
-      notice(button.querySelector('small').textContent);
-    })
-);
+$('aws-open').onclick = () => $('aws-dialog').showModal();
+$('aws-dialog').addEventListener('close', () => { $('token').value = ''; });
 document.addEventListener('visibilitychange', () => {
   if (document.hidden && (stream || starting)) stopCamera('Pestaña oculta · cámara cerrada');
 });
