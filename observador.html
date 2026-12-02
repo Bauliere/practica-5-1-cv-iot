@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="es-MX" data-type="tool">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="Observa los gestos simulados del laboratorio y revisa la evidencia WebSocket de AWS." />
+    <title>Observador de eventos · Manos en cuadro</title>
+    <link rel="icon" href="./assets/favicon.ico" />
+    <link rel="stylesheet" href="./vendor/bootstrap-reboot.min.css" />
+    <link rel="stylesheet" href="./css/styles.css" />
+    <link rel="stylesheet" href="./css/observador.css" />
+  </head>
+  <body class="observer">
+    <header>
+      <div class="wrap top">
+        <span class="brand"><i aria-hidden="true"></i> Manos en cuadro</span>
+        <a href="./?prueba=1">Volver al laboratorio</a>
+      </div>
+    </header>
+    <main class="observer-main wrap">
+      <h1>Observador de eventos</h1>
+      <p>Abre el laboratorio en otra ventana de este navegador y déjalas visibles lado a lado. Las órdenes del simulador aparecerán aquí.</p>
+      <div class="observer-actions">
+        <p id="observer-status" role="status">Iniciando el canal local…</p>
+        <button type="button" id="observer-replay">Reproducir DETENER de AWS</button>
+        <button type="button" id="observer-clear" disabled>Limpiar registro</button>
+      </div>
+      <section class="observer-log" aria-labelledby="observer-log-heading">
+        <h2 id="observer-log-heading">Registro de la unidad 1</h2>
+        <p id="observer-empty">Todavía no hay eventos. El registro local recibe órdenes simuladas entre pestañas.</p>
+        <ol id="observer-events" aria-live="polite" aria-relevant="additions"></ol>
+      </section>
+      <p class="observer-note">El botón de AWS reproduce una captura de un evento WSS real del 1 de diciembre de 2026. La escucha en esta página es local.</p>
+    </main>
+    <footer>
+      <div class="wrap">
+        <span>Amador Ramírez Jesús Gabriel</span>
+        <span>Soluciones IoT · Práctica 5.1</span>
+      </div>
+    </footer>
+    <script type="module" src="./js/observador.js"></script>
+  </body>
+</html>
