@@ -10,6 +10,8 @@ export const tuning = Object.freeze({
   tiltRelease: 15,
   frameHoldMs: 220,
   palmHoldMs: 360,
+  trailHoldMs: 2000,
+  trailHoldGapMs: 280,
   trailMs: 9000,
   stampMs: 95,
   effectLossMs: 320

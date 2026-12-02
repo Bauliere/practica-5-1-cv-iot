@@ -1,4 +1,5 @@
 import { $ } from './ui.js';
+import { gestureGuide } from './gesture-guide.js';
 
 const historyPanel = `
   <dialog id="history" aria-labelledby="history-title">
@@ -73,13 +74,7 @@ export const mainPanels = `
       <h2 id="commands-title">Comandos</h2>
       <form method="dialog"><button aria-label="Cerrar comandos">×</button></form>
     </header>
-    <dl class="gesture-reference">
-      <div><dt>Avanzar / retroceder</dt><dd>Inclina la izquierda hacia la cámara o hacia atrás. Mantén el puño derecho.</dd></div>
-      <div><dt>Girar</dt><dd>Inclina la izquierda hacia el lado del giro. Mantén el puño derecho.</dd></div>
-      <div><dt>Subir / bajar caja</dt><dd>Izquierda neutral. Muestra solo el índice derecho para subir, o índice y medio para bajar.</dd></div>
-      <div><dt>Luces / sonido</dt><dd>Izquierda neutral. Muestra índice, medio y anular derechos para luces. Haz una pinza derecha para sonido.</dd></div>
-      <div><dt>Detener</dt><dd>Cierra ambos puños, pulsa Detener o usa Esc.</dd></div>
-    </dl>
+    ${gestureGuide}
   </dialog>
   ${historyPanel}`;
 

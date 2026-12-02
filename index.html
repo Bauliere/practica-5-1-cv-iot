@@ -26,7 +26,11 @@
           <div class="monitor">
             <div class="bar">
               <span><i class="lamp" id="lamp"></i><b id="camState">Cámara cerrada</b></span
-              ><span id="hands">0 manos</span>
+              ><div class="view-options">
+                <progress id="trail-progress" max="2000" value="0" aria-label="Pinza de Sandevistan" hidden></progress>
+                <span id="hands">0 manos</span>
+                <button id="effects" type="button" aria-pressed="true">Efectos activados</button>
+              </div>
             </div>
             <div class="screen" id="screen">
               <video id="video" playsinline muted hidden></video
@@ -76,7 +80,7 @@
               <button type="button" id="show-commands">Ver comandos</button>
               <button type="button" data-panel="history">Registro</button>
             </div>
-            <b id="controlState">Local · desarmado</b>
+            <b id="controlState">Prueba local · sin token</b>
           </div>
           <section id="telemetry">
             <div class="telemetry-heading">
@@ -98,9 +102,13 @@
       </div>
       <dialog id="aws-dialog" aria-labelledby="aws-title">
         <header class="dialog-heading">
-          <h2 id="aws-title">Conexión de prueba con AWS</h2>
+          <h2 id="aws-title">Conexión con AWS</h2>
           <form method="dialog"><button aria-label="Cerrar conexión AWS">×</button></form>
         </header>
+        <p>La prueba local de gestos está disponible sin token. La conexión real usa una sesión autorizada.</p>
+        <a href="./observador.html?evidencia=1" target="_blank" rel="noopener">Abrir observador de la práctica</a>
+        <details>
+          <summary>Acceso autorizado</summary>
           <div class="net">
             <label
               >Token temporal de sesión 4.3<input
@@ -110,6 +118,7 @@
                 spellcheck="false" /></label
             ><button id="connect">Conectar servicios</button>
           </div>
+        </details>
       </dialog>
     </main>
     <footer>

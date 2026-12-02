@@ -8,15 +8,38 @@ Desde la carpeta del repositorio, ejecuta `py servir.py` y abre [el laboratorio 
 
 Usa un navegador moderno con WebGL2, WebAssembly y cámara, en localhost o HTTPS. Para ejecutar la aplicación basta Python 3. Para las pruebas automatizadas se usó Node 24. La demostración local funciona sin acceso a AWS ni a un CDN.
 
+### Acceso para evaluación
+
+- [Prueba del carrito sin token](https://practica-5-1-cv-iot-tan.vercel.app/?prueba=1). Abre con efectos apagados. Inicia cámara, pulsa Calibrar y muestra la izquierda abierta y la derecha en puño. Los gestos se reconocen en modo local y las órdenes aparecen marcadas como simulación.
+- [Observador de un clic](https://practica-5-1-cv-iot-tan.vercel.app/observador.html?evidencia=1). Muestra el evento real DETENER registrado el 1 de diciembre como grabación y recibe los gestos simulados de otra ventana del mismo navegador.
+- Para REST/WSS en vivo abre **Conectar con AWS → Acceso autorizado** y usa un token temporal. AWS 4.3 conserva la autenticación. El acceso sin token se limita a la simulación.
+
+### WSS real en Postman
+
+Conserva la ESP y el carrito desconectados. Crea una petición **New → WebSocket** con esta URL:
+
+```text
+wss://vehiculo-iot.34-225-114-88.sslip.io/ws/vehiculos/1
+```
+
+Antes de pulsar **Connect**, configura estos encabezados en **Headers**.
+
+| Encabezado | Valor |
+| --- | --- |
+| Origin | `https://practica-5-1-cv-iot-tan.vercel.app` |
+| Sec-WebSocket-Protocol | `iot.v1, auth.<token>` |
+
+Sustituye `<token>` por el token de `POST /plataforma/sesion` de un comprador autorizado para la unidad 1. Al conectar, espera `estado_inicial` y `canal_control`. El campo `dispositivo` debe ser `false`. El estado inicial puede decir DETENER y refleja el estado anterior. Para la evidencia de una orden nueva busca `movimiento_individual` y correlaciónalo con su respuesta REST.
+
 ### Efectos
 
 | Gesto | Resultado | Salida |
 |---|---|---|
 | Forma una L con el índice y el pulgar de **cada** mano. Separa las manos como un marco durante 220 ms. | El video adquiere falso color dentro del cuadrilátero y sigue los cuatro dedos. Empieza el audio original de Lacsarel. | Deshaz el marco o retira las manos. Hay 320 ms de tolerancia. |
-| Abre pulgar e índice de la mano izquierda y junta las puntas una vez. | Sandevistan fija un recuadro, congela el exterior y estampa siluetas de color sobre verde. Muévete dentro del recuadro. Tu figura en vivo queda delante. | Termina a los 9 s. Puedes interrumpirlo con Esc, Detener o dos puños. |
+| Junta pulgar e índice de la mano izquierda durante dos segundos. | Sandevistan fija un recuadro, congela el exterior y estampa siluetas de color sobre verde. Muévete dentro del recuadro. Tu figura en vivo queda delante. | Termina a los 9 s. Puedes interrumpirlo con Esc, Detener o dos puños. |
 | Muestra la palma levantada de frente, con los cuatro dedos largos extendidos y juntos, y el pulgar extendido pegado al índice, durante 360 ms. | Meimei se coloca del lado de la mano levantada. Suena el MP3 navideño y cae nieve cuadrada lentamente. | Baja la mano, separa los dedos o usa Detener. |
 
-La pinza izquierda activa el efecto y la derecha se reserva al sonido del vehículo cuando la izquierda está neutral. Se rearma al volver a abrir los dedos. Si al hacer clic aparece el índice de la otra mano a suficiente distancia horizontal y vertical, los dos índices delimitan la diagonal del recuadro. Con una sola mano se usa una ventana del 70 % del ancho y el 68 % de la altura, situada alrededor del clic y limitada al encuadre. El marco y Meimei reproducen una sola pista durante su efecto. **Sonido activo** permite silenciarla.
+La pinza izquierda activa el efecto y la derecha se reserva al sonido del vehículo cuando la izquierda está neutral. El contador vuelve a cero al separar los dedos o perder el seguimiento. Si al completar la pinza aparece el índice de la otra mano a suficiente distancia horizontal y vertical, los dos índices delimitan la diagonal del recuadro. Con una sola mano se usa una ventana del 70 % del ancho y el 68 % de la altura, situada alrededor de la pinza y limitada al encuadre. El marco y Meimei reproducen una sola pista durante su efecto. **Sonido activo** permite silenciarla. **Efectos activados** permite apagar todos los efectos y dedicar la cámara a los gestos del carrito.
 
 ### Gestos de conducción propuestos
 

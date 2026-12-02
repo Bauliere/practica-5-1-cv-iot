@@ -25,6 +25,24 @@ const fx = new EffectGestures(),
   visuals = new Effects(notice),
   capture = new NeutralCalibration(),
   ctx = $('output').getContext('2d');
+const teacherDemo = new URLSearchParams(location.search).get('prueba') === '1';
+const localEvents = typeof BroadcastChannel === 'function' ? new BroadcastChannel('iot51-gestos') : null;
+let effectsEnabled = !teacherDemo;
+const trailProgress = $('trail-progress');
+trailProgress.max = tuning.trailHoldMs;
+
+function publishLocal(command) {
+  localEvents?.postMessage({
+    tipo: 'movimiento_individual', id_vehiculo: vehicleId, comando: command,
+    timestamp: new Date().toISOString()
+  });
+}
+
+function renderEffectsToggle() {
+  $('effects').setAttribute('aria-pressed', String(effectsEnabled));
+  set('effects', effectsEnabled ? 'Efectos activados' : 'Efectos desactivados');
+  $('sound').disabled = !effectsEnabled;
+}
 const names = {
   idle: 'En espera de gesto',
   frame: 'Lacsarel',
@@ -85,6 +103,7 @@ const filter = new CommandController((command, reason) => {
   } else {
     set('command', command + ' · local');
     log('Simulación local · ' + command);
+    publishLocal(command);
   }
 });
 function buttons() {
@@ -93,6 +112,7 @@ function buttons() {
   set('calibrate', capture.active ? 'Cancelar' : calibration ? 'Recalibrar' : 'Calibrar');
   $('swap').disabled = remote.armed;
   $('arm').textContent = remote.armed ? 'Deshabilitar envío' : 'Habilitar envío';
+  $('arm').title = api.channel ? '' : 'Puedes probar los gestos en local sin habilitar el envío.';
   $('arm').disabled =
     !remote.armed &&
     (!stream || capture.active ||
@@ -128,6 +148,7 @@ function updateDrive(now, { command, neutral }) {
 function clearEffects() {
   fx.reset();
   visuals.stop();
+  trailProgress.hidden = true;
 }
 function showCalibration(message, state) {
   set('calibration-status', message);
@@ -157,6 +178,10 @@ function halt(reason) {
     showCalibration('Calibración cancelada. Puedes volver a iniciarla.', 'idle');
   }
   if (remote.armed) remote.disarm(reason);
+  else if ((filter.active && filter.active !== 'DETENER') ||
+           (stream && (reason.startsWith('Dos puños') || reason.startsWith('DETENER')))) {
+    publishLocal('DETENER');
+  }
   filter.reset();
   clearEffects();
   requireNeutral = true;
@@ -262,17 +287,23 @@ async function startCamera() {
           } else {
             fistsHeld = false;
             if (releaseEffect && !holdingVisualGesture(hands)) releaseEffect = false;
-            const result = releaseEffect ? null : previewGestures(fx, hands, calibration, filter.active, now);
+            const result = previewGestures(fx, hands, calibration, filter.active, now,
+              effectsEnabled && !releaseEffect);
             if (result?.visual) {
               if (remote.armed) remote.disarm('Efecto visual · envío desarmado');
-              if (filter.active) set('command', 'DETENER · local');
+              if (filter.active && !remote.flight) {
+                set('command', 'DETENER · local');
+                if (filter.active !== 'DETENER') publishLocal('DETENER');
+              }
               filter.reset();
               requireNeutral = true;
               invalidSince = null;
-              set('gesture', 'Gesto visual');
+              set('gesture', fx.trailSince === null ? 'Gesto visual' : 'Pinza izquierda · mantén 2 s');
             } else if (result) updateDrive(now, result);
             if (before !== fx.mode) notice(names[fx.mode]);
           }
+          trailProgress.hidden = fx.trailSince === null;
+          if (!trailProgress.hidden) trailProgress.value = now - fx.trailSince;
           visuals.render(ctx, video, fx, model, now);
           if (fx.mode === 'frame' || fx.mode === 'idle') drawHands(ctx, hands);
         } else if (now - lastFrame > tuning.lossMs) {
@@ -457,6 +488,14 @@ $('arm').onclick = () => {
   buttons();
 };
 $('connect').onclick = connect;
+$('effects').onclick = () => {
+  effectsEnabled = !effectsEnabled;
+  clearEffects();
+  releaseEffect = effectsEnabled && holdingVisualGesture(hands);
+  renderEffectsToggle();
+  notice(effectsEnabled ? 'Efectos activados.' : 'Efectos desactivados. Puedes probar los gestos del carrito.');
+};
+renderEffectsToggle();
 $('sound').onclick = () => {
   visuals.setMuted(!visuals.muted);
   if (!visuals.muted && visuals.audio[fx.mode])

@@ -203,3 +203,27 @@ dialog::backdrop { background: #080d0bcc; }
   .telemetry-heading button { min-height: 30px; }
   .calibration-card p { margin-block: 2px; }
 }
+.view-options { display: flex; align-items: center; gap: 8px; }
+#effects { min-height: 32px; font-size: .72rem; padding-inline: 7px; }
+#effects[aria-pressed='true'] { color: var(--signal); }
+#trail-progress { inline-size: clamp(26px, 7vw, 70px); block-size: .4rem; accent-color: var(--signal); }
+#aws-dialog details { margin-top: 10px; }
+#aws-dialog summary { cursor: pointer; margin-bottom: 6px; }
+#aws-dialog a { color: var(--signal); }
+#commands { width: min(820px, calc(100% - 20px)); }
+.guide-intro { color: var(--sub); font-size: .85rem; margin: 4px 0 12px; }
+.gesture-guide {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+  gap: 8px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.gesture-guide li { padding: 9px; border: 1px solid var(--line); border-radius: 8px; background: var(--well); }
+.gesture-guide h3 { display: flex; align-items: center; gap: 8px; font-size: .94rem; margin: 0; }
+.gesture-guide h3 span { color: var(--signal); font-size: 1.2rem; line-height: 1; }
+.guide-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin-block: 6px; }
+.guide-hand { display: grid; justify-items: center; color: var(--sub); font-size: .7rem; }
+.guide-hand svg { width: 52px; height: 55px; fill: #a8e4bc16; stroke: var(--signal); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.gesture-guide p { color: var(--sub); font-size: .76rem; margin: 0; }

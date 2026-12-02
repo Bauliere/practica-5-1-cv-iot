@@ -12,22 +12,20 @@ export function holdingVisualGesture(hands) {
   );
 }
 
-export function previewGestures(fx, hands, calibration, previous, now) {
+export function previewGestures(fx, hands, calibration, previous, now, effectsEnabled = true) {
   if (bothFists(hands)) {
     fx.reset();
     return { command: 'DETENER', neutral: false, visual: false };
   }
 
-  // Right-hand pinches stay available to the sound command. Meimei needs a solo palm.
-  const effectsHands = hands.map((hand) => ({
-    ...hand,
-    pinch: hand.side === 'Left' ? hand.pinch : undefined,
-    meimei: hands.length === 1 && hand.meimei
-  }));
-  fx.update(effectsHands, now);
-  const visual = fx.mode !== 'idle' || !!fx.candidate;
-  if (visual || leftPinch(hands, tuning.pinchOpen))
-    return { command: null, neutral: false, visual: true };
+  if (effectsEnabled) {
+    // Meimei necesita una sola palma; Sandevistan usa únicamente la mano izquierda.
+    const effectsHands = hands.length === 1 ? hands : hands.map((hand) => ({ ...hand, meimei: false }));
+    fx.update(effectsHands, now);
+    if (fx.mode !== 'idle' || fx.candidate || fx.trailSince !== null) {
+      return { command: null, neutral: false, visual: true };
+    }
+  }
   return {
     command: vehicleGesture(hands, calibration, previous),
     neutral: isNeutral(hands, calibration),

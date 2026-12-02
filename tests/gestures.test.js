@@ -62,26 +62,28 @@ test('Dos L estables fijan los cuatro vértices aunque el detector cambie el ord
   assert.deepEqual(fx.quad, [a.points[8], b.points[8], b.points[4], a.points[4]]);
   assert.equal(fx.update([], 550).mode, 'idle');
 });
-test('Pinza exige transición de la misma mano, fija ventana y caduca a los nueve segundos', () => {
+test('Pinza izquierda sostenida fija ventana, caduca a los nueve segundos y requiere soltarse', () => {
   const fx = new EffectGestures(),
-    a = hand(),
-    b = hand('Left'),
-    closed = { ...a, pinch: 0.2 };
-  fx.update([closed], 0);
-  assert.equal(fx.mode, 'idle');
-  fx.update([b], 40);
-  fx.update([closed], 80);
-  assert.equal(fx.mode, 'idle');
-  fx.update([a], 100);
-  fx.update([closed], 140);
+    rightPinch = { ...hand('Right'), pinch: 0.2, meimei: false },
+    leftPinch = { ...hand('Left'), pinch: 0.2, meimei: false };
+  for (let time = 0; time <= 2000; time += 100) {
+    assert.equal(fx.update([rightPinch], time).mode, 'idle');
+  }
+  for (let time = 2100; time < 4100; time += 100) {
+    assert.equal(fx.update([leftPinch], time).mode, 'idle');
+  }
+  fx.update([leftPinch], 4100);
   assert.equal(fx.mode, 'trail');
   const roi = fx.roi;
-  fx.update([], 1000);
+  fx.update([], 5000);
   assert.equal(fx.roi, roi);
-  fx.update([closed], 9140);
+  for (let time = 13100; time <= 15100; time += 100) {
+    assert.equal(fx.update([leftPinch], time).mode, 'idle');
+  }
+  fx.update([], 15200);
   assert.equal(fx.mode, 'idle');
-  fx.update([closed], 9200);
-  assert.equal(fx.mode, 'idle');
+  for (let time = 15300; time <= 17300; time += 100) fx.update([leftPinch], time);
+  assert.equal(fx.mode, 'trail');
 });
 test('Meimei espera 360 ms y cede inmediatamente ante dos puños', () => {
   const fx = new EffectGestures(),
@@ -175,6 +177,37 @@ test('histéresis, doble inclinación y STOP sin calibración', () => {
   assert.equal(vehicleGesture([{ ...tilted, roll: 35, pitch: 35 }, right], neutral), null);
   assert.equal(vehicleGesture([hand('Left', 'fist'), right], null), 'DETENER');
 });
+
+test('los dedos de la izquierda se conservan al inclinar la palma en profundidad', () => {
+  const wrist = left.points[0];
+  const turn = Math.PI * 88 / 180;
+  for (const sign of [1, -1]) {
+    const world = left.points.map(({ x, y }) => ({
+      x,
+      y: wrist.y + (y - wrist.y) * Math.cos(turn),
+      z: sign * (y - wrist.y) * Math.sin(turn)
+    }));
+    const points = world.map(({ x, y }) => ({ x, y, z: 0 }));
+    const flat = describe({ side: 'Left', points });
+    const tilted = describe({ side: 'Left', points, world });
+    assert.ok(flat.fingers.filter(Boolean).length < 3);
+    assert.deepEqual(tilted.fingers, left.fingers);
+    assert.equal(vehicleGesture([tilted, right], neutral), sign === 1 ? 'AVANZAR' : 'RETROCEDER');
+  }
+});
+
+test('los mecanismos requieren la zona neutral y la pinza de sonido tiene histéresis', () => {
+  const sound = { ...right, fist: false, pinch: 0.24, fingers: [false, true, true, true] };
+  assert.equal(vehicleGesture([left, sound], neutral), 'ALTERNAR_SONIDO');
+  const partlyOpen = { ...sound, pinch: 0.4 };
+  assert.equal(vehicleGesture([left, partlyOpen], neutral), null);
+  assert.equal(vehicleGesture([left, partlyOpen], neutral, 'ALTERNAR_SONIDO'), 'ALTERNAR_SONIDO');
+  assert.equal(vehicleGesture([left, { ...sound, pinch: 0.6 }], neutral, 'ALTERNAR_SONIDO'), null);
+  const rise = { ...right, fist: false, pinch: 1, fingers: [true, false, false, false] };
+  assert.equal(vehicleGesture([{ ...left, roll: neutral.roll + 18 }, rise], neutral), null);
+  assert.equal(vehicleGesture([left, rise], neutral), 'SUBIR_CAJA');
+});
+
 test('Estabilidad, pérdida, cambio de dirección y STOP sin duplicados', () => {
   const sent = [],
     c = new CommandController((x) => sent.push(x));
