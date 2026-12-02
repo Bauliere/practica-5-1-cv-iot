@@ -38,6 +38,17 @@ export class ApiClient {
       );
     return { status: response.status, data };
   }
+  async login(correo, clave, signal) {
+    const { data } = await this.request('/plataforma/sesion', {
+      method: 'POST', signal, body: JSON.stringify({ correo, clave })
+    });
+    const expires = Date.parse(data?.vence);
+    if (!/^c_[A-Za-z0-9_-]{20,2000}$/.test(data?.token ?? '') || !(expires > Date.now())) {
+      throw Error('AWS no devolvió una sesión válida.');
+    }
+    this.token = data.token;
+    return expires;
+  }
   async loadCatalog() {
     const result = await this.request('/vehiculos/' + vehicleId + '/comandos');
     if (!Array.isArray(result.data) || result.data.some((row) => row?.id_vehiculo !== vehicleId))

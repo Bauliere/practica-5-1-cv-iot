@@ -11,6 +11,7 @@ import { SocketClient } from './ws-client.js';
 import { tuning, vehicleId, wsUrl } from './config.js';
 import { $, set, log } from './ui.js';
 import { holdingVisualGesture, previewGestures } from './gesture-routing.js';
+import { FINGER_COMMANDS, fingerGesture } from './finger-gestures.js';
 
 import { bindMainPanels, mainPanels } from './panels.js';
 
@@ -25,9 +26,9 @@ const fx = new EffectGestures(),
   visuals = new Effects(notice),
   capture = new NeutralCalibration(),
   ctx = $('output').getContext('2d');
-const teacherDemo = new URLSearchParams(location.search).get('prueba') === '1';
 const localEvents = typeof BroadcastChannel === 'function' ? new BroadcastChannel('iot51-gestos') : null;
-let effectsEnabled = !teacherDemo;
+let effectsEnabled = false;
+const countsFingers = () => $('gesture-mode').value === 'fingers';
 const trailProgress = $('trail-progress');
 trailProgress.max = tuning.trailHoldMs;
 
@@ -62,6 +63,8 @@ let requireNeutral = false,
   netSession = 0,
   api = new ApiClient(),
   socket = null,
+  loginAbort = null,
+  sessionTimer = null,
   healthy = false,
   device = null;
 let lastRequest = null;
@@ -111,21 +114,24 @@ function buttons() {
   $('calibrate').disabled = !stream || !tracker || remote.armed;
   set('calibrate', capture.active ? 'Cancelar' : calibration ? 'Recalibrar' : 'Calibrar');
   $('swap').disabled = remote.armed;
+  $('gesture-mode').disabled = remote.armed || Boolean(remote.flight);
   $('arm').textContent = remote.armed ? 'Deshabilitar envío' : 'Habilitar envío';
   $('arm').title = api.channel ? '' : 'Puedes probar los gestos en local sin habilitar el envío.';
   $('arm').disabled =
     !remote.armed &&
     (!stream || capture.active ||
-      !calibration ||
+      (!countsFingers() && !calibration) ||
       !healthy ||
       !api.channel ||
       device !== false ||
       !!remote.flight);
 }
-function updateDrive(now, { command, neutral }) {
+function updateDrive(now, { command, neutral, count }) {
+  const detail = command ? FINGER_COMMANDS[count - 1]?.[1] : neutral ? 'Neutral' : 'Gesto ambiguo';
   set(
     'gesture',
-    command ||
+    count != null ? `${count} ${count === 1 ? 'dedo' : 'dedos'} · ${detail}` :
+    countsFingers() ? 'Muestra las dos manos' : command ||
       (neutral ? 'Neutral' : calibration ? 'Ambiguo o sin seguimiento' : 'Falta calibración')
   );
   if (remote.armed && !command && !neutral) {
@@ -254,8 +260,10 @@ async function startCamera() {
     $('cover').hidden = true;
     $('output').hidden = false;
     lastFrame = performance.now();
+    requireNeutral = countsFingers();
     showCalibration('Pulsa Calibrar y luego coloca ambas manos en el visor.', 'idle');
-    notice('Prueba un efecto o calibra ambas manos para controlar la unidad.');
+    notice(countsFingers() ? 'Abre las dos manos y después muestra de 1 a 8 dedos.' :
+      'Pulsa Calibrar y muestra la izquierda abierta y la derecha en puño.');
     let lastVideo = -1,
       lastDraw = -Infinity;
     function frame(now) {
@@ -277,10 +285,11 @@ async function startCamera() {
           hands = model.hands(video, now, $('swap').checked).map((hand) => describe(hand, w / h));
           set('hands', hands.length + (hands.length === 1 ? ' mano' : ' manos'));
           const before = fx.mode;
+          const fingers = countsFingers() ? fingerGesture(hands) : null;
           if (capture.active) {
             fistsHeld = false;
             updateCalibration(now, hands);
-          } else if (bothFists(hands)) {
+          } else if (fingers ? fingers.command === 'DETENER' : bothFists(hands)) {
             set('gesture', 'Dos puños');
             if (!fistsHeld) halt('Dos puños · desarmado');
             fistsHeld = true;
@@ -288,7 +297,7 @@ async function startCamera() {
             fistsHeld = false;
             if (releaseEffect && !holdingVisualGesture(hands)) releaseEffect = false;
             const result = previewGestures(fx, hands, calibration, filter.active, now,
-              effectsEnabled && !releaseEffect);
+              effectsEnabled && !releaseEffect, fingers);
             if (result?.visual) {
               if (remote.armed) remote.disarm('Efecto visual · envío desarmado');
               if (filter.active && !remote.flight) {
@@ -328,6 +337,9 @@ async function startCamera() {
 
 function resetConnection() {
   ++netSession;
+  loginAbort?.abort();
+  loginAbort = null;
+  clearTimeout(sessionTimer);
   socket?.stop();
   socket = null;
   healthy = false;
@@ -337,26 +349,45 @@ function resetConnection() {
   set('api', 'Sin verificar');
   set('wss', 'Cerrado');
   set('rds', 'Sin verificar');
-  set('connect', 'Conectar servicios');
+  set('connect', 'Iniciar sesión y conectar');
+  for (const field of ['aws-email', 'aws-password']) {
+    $(`${field}-label`).hidden = false;
+    $(field).disabled = false;
+  }
+  set('aws-feedback', '');
   buttons();
 }
-async function connect() {
-  if (socket || $('connect').textContent === 'Cancelar conexión') {
+async function connect(event) {
+  event.preventDefault();
+  if (socket || loginAbort) {
     halt('Servicios desconectados · desarmado');
     resetConnection();
     return;
   }
-  const token = $('token').value.trim();
-  if (!/^[A-Za-z0-9._~-]{10,2048}$/.test(token)) {
-    notice('Introduce un token temporal de sesión de CONTROL 4.3.');
-    return;
-  }
-  $('token').value = '';
+  if (!$('aws-form').reportValidity()) return;
+  const correo = $('aws-email').value.trim();
+  const clave = $('aws-password').value;
+  $('aws-password').value = '';
   resetConnection();
   const id = netSession,
     client = api;
-  client.token = token;
+  loginAbort = new AbortController();
   set('connect', 'Cancelar conexión');
+  set('aws-feedback', 'Validando cuenta del comprador…');
+  try {
+    const expires = await client.login(correo, clave, loginAbort.signal);
+    if (id !== netSession) return;
+    sessionTimer = setTimeout(() => {
+      halt('La sesión de AWS venció · desarmado');
+      resetConnection();
+      set('aws-feedback', 'La sesión venció. Inicia sesión de nuevo.');
+    }, expires - Date.now());
+  } catch (error) {
+    if (id !== netSession) return;
+    resetConnection();
+    set('aws-feedback', 'No se pudo iniciar sesión · ' + error.message);
+    return;
+  }
   set('api', 'Consultando');
   set('rds', 'Consultando');
   const [health, catalog, rds] = await Promise.allSettled([
@@ -374,17 +405,22 @@ async function connect() {
       : 'Sin verificar'
   );
   if (!healthy) {
-    notice(
-      'API o catálogo sin verificar · ' +
-        (catalog.reason?.message || health.reason?.message || 'respuesta inválida')
-    );
-    set('connect', 'Conectar servicios');
-    client.token = '';
+    const message = 'API o catálogo sin verificar · ' +
+      (catalog.reason?.message || health.reason?.message || 'respuesta inválida');
+    resetConnection();
+    set('aws-feedback', message);
+    notice(message);
     return;
   }
+  loginAbort = null;
+  for (const field of ['aws-email', 'aws-password']) {
+    $(field).disabled = true;
+    $(`${field}-label`).hidden = true;
+  }
+  set('aws-feedback', 'Abriendo el WSS de la unidad 1…');
   set('connect', 'Desconectar');
   socket = new SocketClient(wsUrl, {
-    protocols: ['iot.v1', 'auth.' + token],
+    protocols: ['iot.v1', 'auth.' + client.token],
     onStatus(state) {
       if (id !== netSession) return;
       set(
@@ -401,6 +437,7 @@ async function connect() {
         client.channel = '';
         device = null;
       }
+      if (state === 'connected') set('aws-feedback', 'Sesión conectada a AWS.');
       buttons();
     },
     onError(message) {
@@ -410,14 +447,18 @@ async function connect() {
       }
     },
     onPolicy() {
-      if (id === netSession) notice('AWS rechazó la sesión, el origen o el acceso a esta unidad.');
+      if (id !== netSession) return;
+      const message = 'AWS rechazó el acceso. Vuelve a iniciar sesión.';
+      resetConnection();
+      set('aws-feedback', message);
+      notice(message);
     },
     onEvent(e) {
       if (id !== netSession || e.id_vehiculo !== vehicleId) return;
       if (e.tipo === 'canal_control' && typeof e.canal === 'string' && e.canal.length > 0) {
         client.channel = e.canal;
         device = e.dispositivo;
-      } else if (e.tipo === 'dispositivo' && e.canal === client.channel) device = e.conectado;
+      } else if (e.tipo === 'dispositivo' && (!e.canal || e.canal === client.channel)) device = e.conectado;
       else if (e.tipo === 'movimiento_individual') {
         const row = client.catalog.get(e.id_comando);
         if (!row || row.codigo !== e.codigo || row.nombre !== e.comando) return;
@@ -487,7 +528,15 @@ $('arm').onclick = () => {
   notice('Envío habilitado para la unidad 1.');
   buttons();
 };
-$('connect').onclick = connect;
+$('gesture-mode').onchange = () => {
+  halt('Modo de gestos cambiado · desarmado');
+  const fingers = countsFingers();
+  $('finger-hint').hidden = $('finger-guide').hidden = !fingers;
+  $('tilt-guide').hidden = $('calibration-heading').closest('section').hidden = fingers;
+  notice(fingers ? 'Abre las dos manos y después muestra de 1 a 8 dedos.' :
+    'Pulsa Calibrar y muestra la izquierda abierta y la derecha en puño.');
+};
+$('aws-form').onsubmit = connect;
 $('effects').onclick = () => {
   effectsEnabled = !effectsEnabled;
   clearEffects();
@@ -504,7 +553,7 @@ $('sound').onclick = () => {
   set('sound', visuals.muted ? 'Sonido apagado' : 'Sonido activo');
 };
 $('aws-open').onclick = () => $('aws-dialog').showModal();
-$('aws-dialog').addEventListener('close', () => { $('token').value = ''; });
+$('aws-dialog').addEventListener('close', () => { $('aws-password').value = ''; });
 document.addEventListener('visibilitychange', () => {
   if (document.hidden && (stream || starting)) stopCamera('Pestaña oculta · cámara cerrada');
 });

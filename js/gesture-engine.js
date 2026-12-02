@@ -19,6 +19,11 @@ const extendedFingers = (points, ratio) => [8, 12, 16, 20].map(
 );
 const closedFist = (fingers, ratio) =>
   fingers.every((value) => !value) && ratio(0, 8) < 1.23 && ratio(0, 12) < 1.25;
+const thumbOutsidePalm = (tip, index, pinky, palm) => {
+  const radial = (tip.x - index.x) * (index.x - pinky.x) +
+    (tip.y - index.y) * (index.y - pinky.y) + depth(tip, index) * depth(index, pinky);
+  return radial > 0.12 * palm * dist(index, pinky);
+};
 
 export function describe(hand, aspect = 1) {
   const p = hand.points.map(({ x, y }) => ({ x: x * aspect, y }));
@@ -55,13 +60,19 @@ export function describe(hand, aspect = 1) {
   const worldPalm = world && dist(world[0], world[9]);
   const controlRatio = world ? (a, b) => dist(world[a], world[b]) / worldPalm : ratio;
   const fingers = world ? extendedFingers(world, controlRatio) : imageFingers;
+  const controlThumb = angle(w[2], w[3], w[4]) > 142 &&
+    controlRatio(0, 4) > controlRatio(0, 3) + 0.08 &&
+    Math.min(controlRatio(5, 4), controlRatio(9, 4)) > 0.5 &&
+    thumbOutsidePalm(w[4], w[5], w[17], worldPalm || palm);
   const horizontal = w[0].x - w[9].x;
   const height = w[0].y - w[9].y;
   const forward = w[0].z - w[9].z;
   return {
     ...hand,
     fingers,
+    countFingers: fingers.map((extended, index) => extended || imageFingers[index]),
     thumb,
+    controlThumb,
     meimei,
     frame,
     pinch,

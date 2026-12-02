@@ -1,6 +1,6 @@
 # Manos en cuadro
 
-Laboratorio independiente de la práctica 5.1 para la unidad 1, Máquina de carga. La pantalla reúne los efectos visuales y el control gestual. Empieza en simulación local y requiere calibración para conducir. La aplicación procesa la cámara en el navegador. Los modelos, el motor WebAssembly, las pistas de audio y la foto de Meimei están incluidos.
+Laboratorio independiente de la práctica 5.1 para la unidad 1, Máquina de carga. Empieza desarmado, en simulación por número de dedos. También incluye el modo de inclinación y pinza con calibración. La cámara se procesa en el navegador. Los modelos, WebAssembly y recursos de los efectos se incluyen en el proyecto.
 
 ## Probar en Windows
 
@@ -10,9 +10,9 @@ Usa un navegador moderno con WebGL2, WebAssembly y cámara, en localhost o HTTPS
 
 ### Acceso para evaluación
 
-- [Prueba del carrito sin token](https://practica-5-1-cv-iot-tan.vercel.app/?prueba=1). Abre con efectos apagados. Inicia cámara, pulsa Calibrar y muestra la izquierda abierta y la derecha en puño. Los gestos se reconocen en modo local y las órdenes aparecen marcadas como simulación.
-- [Observador de un clic](https://practica-5-1-cv-iot-tan.vercel.app/observador.html?evidencia=1). Muestra el evento real DETENER registrado el 1 de diciembre como grabación y recibe los gestos simulados de otra ventana del mismo navegador.
-- Para REST/WSS en vivo abre **Conectar con AWS → Acceso autorizado** y usa un token temporal. AWS 4.3 conserva la autenticación. El acceso sin token se limita a la simulación.
+- [Práctica 5.1](https://practica-5-1-cv-iot-tan.vercel.app/). Pulsa **Iniciar cámara**, abre las dos manos y después muestra de uno a ocho dedos. Los efectos empiezan apagados. **Ver comandos** muestra la guía ilustrada.
+- Para verificar REST/WSS abre **Conectar con AWS** e inicia sesión con el comprador de la unidad 1. Comprueba **API Disponible**, **WSS Abierto** y **RDS Verificada**. Con la ESP desconectada, habilita el envío, muestra ambas manos abiertas y cierra los dos puños para comprobar **DETENER**. AWS requiere la unidad física conectada para aceptar los otros movimientos. Esos gestos se prueban en modo local durante esta práctica.
+- Para observar el historial real desde otra computadora, inicia sesión con la cuenta del comprador en [CONTROL IoT](https://bauliere.github.io/vehiculo_Iot/) y abre **Monitoreo**. Los ensayos locales de la práctica aparecen en el registro del laboratorio.
 
 ### WSS real en Postman
 
@@ -39,13 +39,29 @@ Sustituye `<token>` por el token de `POST /plataforma/sesion` de un comprador au
 | Junta pulgar e índice de la mano izquierda durante dos segundos. | Sandevistan fija un recuadro, congela el exterior y estampa siluetas de color sobre verde. Muévete dentro del recuadro. Tu figura en vivo queda delante. | Termina a los 9 s. Puedes interrumpirlo con Esc, Detener o dos puños. |
 | Muestra la palma levantada de frente, con los cuatro dedos largos extendidos y juntos, y el pulgar extendido pegado al índice, durante 360 ms. | Meimei se coloca del lado de la mano levantada. Suena el MP3 navideño y cae nieve cuadrada lentamente. | Baja la mano, separa los dedos o usa Detener. |
 
-La pinza izquierda activa el efecto y la derecha se reserva al sonido del vehículo cuando la izquierda está neutral. El contador vuelve a cero al separar los dedos o perder el seguimiento. Si al completar la pinza aparece el índice de la otra mano a suficiente distancia horizontal y vertical, los dos índices delimitan la diagonal del recuadro. Con una sola mano se usa una ventana del 70 % del ancho y el 68 % de la altura, situada alrededor de la pinza y limitada al encuadre. El marco y Meimei reproducen una sola pista durante su efecto. **Sonido activo** permite silenciarla. **Efectos activados** permite apagar todos los efectos y dedicar la cámara a los gestos del carrito.
+La pinza izquierda activa el efecto. En el modo de inclinación, la pinza derecha controla el sonido cuando la izquierda está neutral. El contador vuelve a cero al separar los dedos o perder el seguimiento. Si aparece el índice de la otra mano, los dos índices delimitan la diagonal del recuadro. **Efectos desactivados** permite activar los efectos. **Sonido activo** los silencia.
 
-### Gestos de conducción propuestos
+### Control por número de dedos
+
+Mantén ambas manos visibles y suma sus dedos extendidos. El pulgar cuenta cuando está separado. Sostén la postura al menos 250 ms. Nueve o diez dedos corresponden a neutral. Dos puños, **Detener** o **Esc** tienen prioridad inmediata.
+
+| Dedos | Movimiento |
+|---|---|
+| 1 | Avanzar |
+| 2 | Retroceder |
+| 3 | Girar a la izquierda |
+| 4 | Girar a la derecha |
+| 5 | Subir caja |
+| 6 | Bajar caja |
+| 7 | Alternar luces |
+| 8 | Alternar sonido |
+| 0 con ambos puños | Detener |
+
+### Control por inclinación y pinza
 
 El enunciado remite a unas reglas de negocio, pero en los textos recibidos no figura la correspondencia completa. Esta es una propuesta local, reemplazable en `js/gesture-engine.js`. Los nombres provienen del cliente CONTROL existente. Los valores numéricos del catálogo se resuelven en cada conexión.
 
-En la pantalla principal, pulsa **Iniciar cámara** y concede permiso. Con ambas manos aún libres, pulsa **Calibrar**. Tienes 15 segundos para levantar la izquierda abierta y la derecha en puño sin volver a tocar el botón. Sigue los avisos y mantén la postura quieta hasta ver **Calibrada**. Si las etiquetas están invertidas, activa **Intercambiar manos** y repite. Cada mano tiene 21 puntos. El espejo se aplica al video y al dibujo juntos.
+Selecciona **Inclinación y pinza** en **Gestos de control**. Pulsa **Iniciar cámara** y después **Calibrar**. Tienes 15 segundos para levantar la izquierda abierta y la derecha en puño. Mantén la postura quieta hasta ver **Calibrada**. Si las etiquetas están invertidas, activa **Intercambiar manos** y repite. Cada mano tiene 21 puntos. El espejo se aplica al video y al dibujo juntos.
 
 | Mano izquierda | Mano derecha | Símbolo |
 |---|---|---|
@@ -77,7 +93,7 @@ La inclinación lateral se mide sobre el vector muñeca–MCP medio (0→9). La 
 
 ## Contrato para el otro chat
 
-Se consultó en sólo lectura el código local de `vehiculo_iot`, revisión `3613bdcd352d229938c1b826a3e27f6042e9ed87`. Se reutilizaron su catálogo, validación de errores y cliente WSS. El laboratorio adopta la autenticación comercial de CONTROL 4.3. Acepta un token temporal existente, almacenado en memoria. La entrada se vacía al conectar. El registro omite el token y el canal.
+Se consultó en sólo lectura el código local de `vehiculo_iot`, revisión `3613bdcd352d229938c1b826a3e27f6042e9ed87`. Se reutilizaron su catálogo, validación de errores y cliente WSS. El laboratorio inicia una sesión mediante `POST /plataforma/sesion`. Mantiene el token temporal en memoria y vacía el campo de contraseña al enviar el formulario. El registro omite el token y el canal.
 
 | Operación | Contrato encontrado en CONTROL 4.3 |
 |---|---|

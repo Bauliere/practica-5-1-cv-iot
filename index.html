@@ -54,7 +54,7 @@
             </div>
           </div>
           <p class="feedback" id="feedback" role="status">
-            Inicia la cámara para calibrar o probar un gesto.
+            Inicia la cámara y muestra las dos manos abiertas.
           </p>
         </section>
         <aside class="control-panel" aria-label="Control del carrito">
@@ -63,7 +63,15 @@
               <h2>Máquina de carga</h2>
               <span>Unidad 1</span>
             </div>
-            <section class="calibration-card" aria-labelledby="calibration-heading">
+            <div class="gesture-mode">
+              <label for="gesture-mode">Gestos de control</label>
+              <select id="gesture-mode">
+                <option value="fingers">Número de dedos</option>
+                <option value="tilt">Inclinación y pinza</option>
+              </select>
+            </div>
+            <p id="finger-hint">Muestra las dos manos. 1 a 8 dedos para ordenar, palmas abiertas con pulgares separados para neutral y dos puños para detener.</p>
+            <section class="calibration-card" aria-labelledby="calibration-heading" hidden>
               <div class="calibration-heading">
                 <h3 id="calibration-heading">Calibración</h3>
                 <b id="calibration-result">Sin calibrar</b>
@@ -80,7 +88,7 @@
               <button type="button" id="show-commands">Ver comandos</button>
               <button type="button" data-panel="history">Registro</button>
             </div>
-            <b id="controlState">Prueba local · sin token</b>
+            <b id="controlState">Prueba local · desarmado</b>
           </div>
           <section id="telemetry">
             <div class="telemetry-heading">
@@ -105,20 +113,13 @@
           <h2 id="aws-title">Conexión con AWS</h2>
           <form method="dialog"><button aria-label="Cerrar conexión AWS">×</button></form>
         </header>
-        <p>La prueba local de gestos está disponible sin token. La conexión real usa una sesión autorizada.</p>
-        <a href="./observador.html?evidencia=1" target="_blank" rel="noopener">Abrir observador de la práctica</a>
-        <details>
-          <summary>Acceso autorizado</summary>
-          <div class="net">
-            <label
-              >Token temporal de sesión 4.3<input
-                type="password"
-                id="token"
-                autocomplete="off"
-                spellcheck="false" /></label
-            ><button id="connect">Conectar servicios</button>
-          </div>
-        </details>
+        <p>Usa la cuenta del comprador de la unidad 1. Para la prueba de AWS deja la ESP desconectada.</p>
+        <form id="aws-form" class="net" novalidate>
+          <label id="aws-email-label">Correo electrónico<input type="email" id="aws-email" autocomplete="username" required></label>
+          <label id="aws-password-label">Contraseña<input type="password" id="aws-password" autocomplete="current-password" required></label>
+          <button type="submit" id="connect">Iniciar sesión y conectar</button>
+          <p id="aws-feedback" role="status"></p>
+        </form>
       </dialog>
     </main>
     <footer>

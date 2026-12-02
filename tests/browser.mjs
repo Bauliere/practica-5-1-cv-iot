@@ -33,6 +33,7 @@ try {
       palm: [70, 336, 182, 447],
       back: [190, 336, 302, 447],
       spread: [313, 187, 424, 299],
+      one: [191, 187, 304, 299],
       pinch: [70, 187, 182, 299],
       fist: [313, 40, 424, 150]
     };
@@ -54,7 +55,7 @@ try {
       ctx.fillStyle = '#716e69';
       ctx.fillRect(0, 0, 600, 450);
       if (!img.naturalWidth) return;
-      if (['neutral', 'sound', 'pinch', 'fists'].includes(window.scene)) {
+      if (['neutral', 'sound', 'pinch', 'fists', 'count-neutral', 'count-command'].includes(window.scene)) {
         // La foto de palma es izquierda y la de pinza es derecha.
         if (window.scene === 'pinch') {
         ctx.save();
@@ -62,13 +63,16 @@ try {
         ctx.scale(-1, 1);
         photo('pinch', 0, 68, 270, 300);
         ctx.restore();
-        } else photo(window.scene === 'fists' ? 'fist' : 'palm', 8, 68, 270, 300);
+        } else {
+          const left = { fists: 'fist', 'count-neutral': 'spread', 'count-command': 'one' }[window.scene] ?? 'palm';
+          photo(left, 8, 68, 270, 300);
+        }
         if (window.scene === 'sound') photo('pinch', 322, 68, 270, 300);
         else {
           ctx.save();
           ctx.translate(600, 0);
           ctx.scale(-1, 1);
-          photo('fist', 4, 68, 270, 300);
+          photo(window.scene === 'count-neutral' ? 'spread' : 'fist', 4, 68, 270, 300);
           ctx.restore();
         }
       } else if (window.scene === 'moving')
@@ -114,6 +118,15 @@ try {
     page.locator('.monitor').screenshot({ path: destination + '/' + name + '.png' });
   await page.locator('#camera').click();
   await waitText('camState', 'Cámara activa');
+  await scene('count-neutral');
+  await page.waitForFunction(() => /dedos · Neutral/.test(document.getElementById('gesture').textContent));
+  await scene('count-command');
+  await waitText('command', 'AVANZAR · local');
+  await scene('fists');
+  await waitText('controlState', 'Dos puños · desarmado');
+  assert.deepEqual(posts, []);
+  await blank();
+  await page.locator('#effects').click();
   await scene('frame');
   await waitText('feedback', 'Lacsarel');
   await page.waitForTimeout(380);
@@ -163,6 +176,7 @@ try {
   await page.locator('#show-commands').click();
   assert.equal(await page.locator('#commands').isVisible(), true);
   await page.locator('#commands form button').click();
+  await page.locator('#gesture-mode').selectOption('tilt');
   await scene('blank');
   await waitText('hands', '0 manos');
   await page.locator('#calibrate').click();
@@ -195,6 +209,9 @@ try {
     let json;
     if (path === '/health') json = { status: 'ok' };
     else if (path === '/health/rds') json = { status: 'ok', database: 'RDS' };
+    else if (path === '/plataforma/sesion') json = {
+      token: 'c_prueba_ficticia_sesion_comprador', vence: new Date(Date.now() + 300000).toISOString(),
+    };
     else if (path.endsWith('/comandos')) json = catalog;
     else if (path.endsWith('/movimientos')) {
       const { id_comando } = route.request().postDataJSON(),
@@ -226,8 +243,8 @@ try {
     );
   });
   await page.locator('#aws-open').click();
-  await page.getByText('Acceso autorizado', { exact: true }).click();
-  await page.locator('#token').fill('test-token-simulado');
+  await page.locator('#aws-email').fill('prueba@example.test');
+  await page.locator('#aws-password').fill('clave-ficticia-de-la-prueba');
   await page.locator('#connect').click();
   await page.getByRole('button', { name: 'Cerrar conexión AWS' }).click();
   await page.waitForFunction(() => !document.querySelector('#arm').disabled);
@@ -267,7 +284,7 @@ try {
     if (width === 390) await page.screenshot({ path: destination + '/cabina-movil.png', fullPage: true });
   }
   console.log(
-    'Aprobado: tres gestos y audio, negativos, STOP, calibración, cierre de tracks, cero POST en local, cuatro anchos. REST/WSS simulados: orden, HTTP, evento, corte y STOP sin reenvío.'
+    'Aprobado: conteo de dedos con cámara virtual, efectos y audio, STOP, calibración, cierre de tracks, cero POST en local, cuatro anchos. REST/WSS simulados: inicio de sesión, orden, HTTP, evento, corte y STOP sin reenvío.'
   );
 } finally {
   await browser.close();

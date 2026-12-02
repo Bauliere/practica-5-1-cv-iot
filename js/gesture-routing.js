@@ -1,5 +1,6 @@
 import { tuning } from './config.js';
 import { bothFists, isNeutral, vehicleGesture } from './gesture-engine.js';
+import { fingerGesture } from './finger-gestures.js';
 
 const leftPinch = (hands, distance) =>
   hands.some((hand) => hand.side === 'Left' && hand.pinch < distance && !hand.fist);
@@ -12,8 +13,8 @@ export function holdingVisualGesture(hands) {
   );
 }
 
-export function previewGestures(fx, hands, calibration, previous, now, effectsEnabled = true) {
-  if (bothFists(hands)) {
+export function previewGestures(fx, hands, calibration, previous, now, effectsEnabled = true, fingers = null) {
+  if (fingers ? fingers.command === 'DETENER' : bothFists(hands)) {
     fx.reset();
     return { command: 'DETENER', neutral: false, visual: false };
   }
@@ -26,6 +27,7 @@ export function previewGestures(fx, hands, calibration, previous, now, effectsEn
       return { command: null, neutral: false, visual: true };
     }
   }
+  if (fingers) return { ...fingers, visual: false };
   return {
     command: vehicleGesture(hands, calibration, previous),
     neutral: isNeutral(hands, calibration),

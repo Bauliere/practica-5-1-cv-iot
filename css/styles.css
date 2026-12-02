@@ -119,6 +119,9 @@ button.primary:hover:enabled, #calibrate:hover:enabled { background: #d0f6d9; co
 }
 .calibration-card h3, #telemetry h2 { font-size: .9rem; }
 .calibration-card p { margin: 3px 0; color: var(--sub); font-size: .77rem; }
+.gesture-mode { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; margin-block: 6px; font-size: .78rem; }
+.gesture-mode select { min-width: 0; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 7px; padding: 4px; font: inherit; }
+#finger-hint, #aws-feedback { margin: 4px 0; color: var(--sub); font-size: .77rem; }
 #calibration-status { color: var(--ink); min-height: 1em; }
 #calibration-status[data-state='ready'], #calibration-status[data-state='success'] { color: var(--signal); }
 .session-actions { flex-wrap: wrap; margin-top: 5px; }
@@ -156,7 +159,7 @@ dialog::backdrop { background: #080d0bcc; }
 .gesture-reference dd, #log-entry { color: var(--sub); margin: 0; overflow-wrap: anywhere; }
 .log-pages { display: flex; justify-content: space-between; align-items: center; gap: 5px; margin-top: 8px; font-size: .8rem; }
 .net, .net label { display: grid; gap: 6px; }
-#token { min-height: 44px; background: var(--well); color: var(--ink); border: 1px solid var(--line); border-radius: 6px; padding-inline: 8px; }
+.net input { min-height: 44px; background: var(--well); color: var(--ink); border: 1px solid var(--line); border-radius: 6px; padding-inline: 8px; }
 .skip { position: absolute; z-index: 3; top: -60px; left: 10px; background: var(--well); color: var(--ink); padding: 6px; }
 .skip:focus { top: 6px; }
 
@@ -207,9 +210,6 @@ dialog::backdrop { background: #080d0bcc; }
 #effects { min-height: 32px; font-size: .72rem; padding-inline: 7px; }
 #effects[aria-pressed='true'] { color: var(--signal); }
 #trail-progress { inline-size: clamp(26px, 7vw, 70px); block-size: .4rem; accent-color: var(--signal); }
-#aws-dialog details { margin-top: 10px; }
-#aws-dialog summary { cursor: pointer; margin-bottom: 6px; }
-#aws-dialog a { color: var(--signal); }
 #commands { width: min(820px, calc(100% - 20px)); }
 .guide-intro { color: var(--sub); font-size: .85rem; margin: 4px 0 12px; }
 .gesture-guide {
